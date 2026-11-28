@@ -8,6 +8,8 @@ export function useAudio(): void {
   useEffect(() => {
     audioEngine.init()
     const transport = useTransportStore.getState()
+    audioEngine.setVolume(transport.volume)
+    audioEngine.setMuted(transport.muted)
 
     const unsubs = [
       audioEngine.on('playstate', () => {

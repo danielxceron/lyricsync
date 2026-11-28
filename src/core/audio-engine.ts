@@ -23,11 +23,15 @@ export class AudioEngine {
   private frameSubs = new Set<FrameListener>()
   private raf = 0
   private rate = 1
+  private volume = 1
+  private muted = false
 
   init(): void {
     if (this.el || typeof document === 'undefined') return
     const el = new Audio()
     el.preload = 'metadata'
+    el.volume = this.volume
+    el.muted = this.muted
     el.addEventListener('loadedmetadata', () => {
       this.duration = Number.isFinite(el.duration) ? el.duration : 0
       this.emit('metadata')
@@ -114,6 +118,8 @@ export class AudioEngine {
     this.playing = false
     this.stopLoop()
     this.el.src = url
+    this.el.volume = this.volume
+    this.el.muted = this.muted
     this.el.load()
     this.hasSource = true
     this.emit('sourcechange')
@@ -195,6 +201,31 @@ export class AudioEngine {
 
   getPlaybackRate(): number {
     return this.rate
+  }
+
+  setVolume(value: number): void {
+    if (Number.isFinite(value)) {
+      this.volume = Math.max(0, Math.min(1, value))
+    }
+    if (this.el) this.el.volume = this.volume
+  }
+
+  getVolume(): number {
+    return this.volume
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted
+    if (this.el) this.el.muted = muted
+  }
+
+  isMuted(): boolean {
+    return this.muted
+  }
+
+  toggleMuted(): boolean {
+    this.setMuted(!this.muted)
+    return this.muted
   }
 
   getCurrentMs(): number {

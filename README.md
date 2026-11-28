@@ -15,6 +15,9 @@ y atajos tipo Premiere.
   los modales. Ya no tiene pestañas.
 - **Vista previa 16:9**: el marco del karaoke mantiene una relación de aspecto exacta
   de 16:9 y se centra en el panel. Doble clic abre la presentación.
+- **Volumen del audio**: control en la barra de transporte (altavoz + slider). `M`
+  silencia o restaura; el nivel y el silencio se recuerdan entre sesiones como
+  preferencia local, no se guardan dentro del `.lsproj`.
 - **Ajustes** (`Ctrl+,` o el engranaje): modal con secciones a la izquierda
   (Sincronización, Reproducción y latencia, Apariencia, Pistas, Avanzado). Los
   cambios se aplican en vivo; `Cerrar` los conserva y `Restablecer` vuelve a los
@@ -154,6 +157,7 @@ La compatibilidad con el plugin web se mantiene a través de `PLUGIN-SPEC.md`.
 | `Home` / `End`   | Ir al inicio / final                |
 | `[` / `]`        | Marcar loop A / B                   |
 | `Ctrl+L`         | Activar / desactivar loop           |
+| `M`              | Silenciar / restaurar el audio      |
 
 ### Sincronización
 

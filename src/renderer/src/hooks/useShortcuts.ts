@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { audioEngine } from '../../../core/audio-engine'
 import { api } from '../lib/api'
-import { openAudioDialog } from '../lib/audio-actions'
+import { openAudioDialog, toggleAudioMute } from '../lib/audio-actions'
 import { closePresenter, openPresenter, togglePresenterFullscreen } from '../lib/presenter'
 import {
   clearSelectedSync,
@@ -243,6 +243,11 @@ export function useShortcuts(): void {
         const next = !ui.ripple
         ui.setRipple(next)
         toast(next ? 'Ripple activado' : 'Ripple desactivado')
+        return
+      }
+      if (key === 'm' && !mod) {
+        e.preventDefault()
+        toggleAudioMute()
         return
       }
       if (e.key === '?') {

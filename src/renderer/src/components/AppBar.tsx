@@ -6,6 +6,7 @@ import { useProjectStore } from '../store/project'
 import { useTransportStore } from '../store/transport'
 import { useUiStore } from '../store/ui'
 import { handleMenuCommand } from '../lib/commands'
+import { toggleAudioMute } from '../lib/audio-actions'
 import {
   closePresenter,
   openPresenter,
@@ -82,6 +83,7 @@ export function AppBar(): ReactElement {
   const filePath = useProjectStore(s => s.filePath)
   const ui = useUiStore()
   const durationMs = useTransportStore(s => s.durationMs)
+  const muted = useTransportStore(s => s.muted)
 
   const title = project.meta.title || project.audio.name || 'Sin título'
   const fileName = filePath ? filePath.split(/[\\/]/).pop() : null
@@ -231,6 +233,9 @@ export function AppBar(): ReactElement {
           }
         >
           Auto-scroll de letra
+        </Item>
+        <Item checked={muted} shortcut="M" onSelect={toggleAudioMute}>
+          Silenciar audio
         </Item>
         <DropdownMenu.Separator className="menu-sep" />
         <DropdownMenu.Label className="menu-label">Pistas</DropdownMenu.Label>

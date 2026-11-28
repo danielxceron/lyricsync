@@ -78,6 +78,20 @@ export function setRate(rate: number): void {
   useTransportStore.getState().setRate(rate)
 }
 
+export function setAudioVolume(value: number): void {
+  useTransportStore.getState().setVolume(value)
+  const { volume, muted } = useTransportStore.getState()
+  audioEngine.setVolume(volume)
+  audioEngine.setMuted(muted)
+}
+
+export function toggleAudioMute(): void {
+  useTransportStore.getState().toggleMuted()
+  const { volume, muted } = useTransportStore.getState()
+  audioEngine.setVolume(volume)
+  audioEngine.setMuted(muted)
+}
+
 export function captureMs(): number {
   const opts = useProjectStore.getState().project.opts
   return audioEngine.captureMs(opts.reactionOffset)

@@ -19,6 +19,7 @@ import { useProjectStore } from '../store/project'
 import { useTransportStore } from '../store/transport'
 import { useUiStore } from '../store/ui'
 import { setRate, seekBy } from '../lib/audio-actions'
+import { VolumeControl } from './VolumeControl'
 import {
   markLoopA,
   markLoopB,
@@ -84,6 +85,8 @@ export function Toolbar(): ReactElement {
           <Repeat size={15} />
         </button>
       </div>
+
+      <VolumeControl />
 
       <div className="timecode" title="Posición actual / duración">
         <span className="tc-main">{msToDisplay(currentMs)}</span>
@@ -158,14 +161,14 @@ export function Toolbar(): ReactElement {
           title="Imán / snap (S)"
         >
           <Magnet size={13} />
-          Snap
+          <span className="tl-text">Snap</span>
         </button>
         <button
           className={`tl-toggle ${opts.followPlayhead ? 'on' : ''}`}
           onClick={toggleFollow}
           title="Seguir al playhead"
         >
-          Seguir
+          <span className="tl-text">Seguir</span>
         </button>
         <button
           className={`tl-toggle ${ripple ? 'on' : ''}`}
@@ -173,7 +176,7 @@ export function Toolbar(): ReactElement {
           title="Ripple: al mover una línea, desplaza las siguientes"
         >
           <MoveHorizontal size={13} />
-          Ripple
+          <span className="tl-text">Ripple</span>
         </button>
       </div>
     </div>

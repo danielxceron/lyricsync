@@ -89,6 +89,7 @@ function ShortcutsDialog(): ReactElement {
     { label: '±100 ms', keys: ['Alt', '←/→'] },
     { label: 'Loop A / B', keys: ['[', ']'] },
     { label: 'Activar loop', keys: ['Ctrl', 'L'] },
+    { label: 'Silenciar audio', keys: ['M'] },
     { group: 'Sincronización' },
     { label: 'Marcar línea', keys: ['Enter'] },
     { label: 'Fijar inicio', keys: ['I'] },
