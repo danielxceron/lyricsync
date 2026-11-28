@@ -907,7 +907,7 @@ export function Timeline(): ReactElement {
       <div className="tl-scroll" ref={scrollRef} onScroll={onScroll}>
         <div className="tl-inner" style={{ width: LABEL_W + laneWidth }}>
           <div className="tl-row ruler">
-            <div className="tl-label ruler-label">Tiempo</div>
+            <div className="tl-label ruler-head">Tiempo</div>
             <div
               className="tl-lane ruler-lane"
               style={{ width: laneWidth }}

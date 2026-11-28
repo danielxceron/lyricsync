@@ -189,7 +189,10 @@
   background: var(--bg-4);
   color: var(--text);
 }
-.tl-label.ruler-label {
+/* Ojo: .ruler-label esta reservada para las etiquetas de tiempo de los ticks
+   (position: absolute). El encabezado de la columna usa .ruler-head para no
+   salir del flujo flex y mantener el carril alineado con la columna. */
+.tl-label.ruler-head {
   font-size: 9px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -254,6 +257,7 @@
   height: 9px;
   background: #5a5a62;
 }
+/* Etiquetas de tiempo de los ticks (van dentro del carril, absolutas). */
 .ruler-label {
   position: absolute;
   top: 3px;
