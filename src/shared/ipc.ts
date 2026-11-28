@@ -2,6 +2,7 @@ export const IPC = {
   openAudio: 'dialog:open-audio',
   openLyricsFile: 'dialog:open-lyrics',
   openProject: 'dialog:open-project',
+  openProjectPath: 'dialog:open-project-path',
   saveProject: 'dialog:save-project',
   saveProjectAs: 'dialog:save-project-as',
   saveExport: 'dialog:save-export',

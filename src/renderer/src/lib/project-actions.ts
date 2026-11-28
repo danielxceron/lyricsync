@@ -1,4 +1,4 @@
-import type { ExportFormat, Line, Project } from '../../../shared/types'
+import type { ExportFormat, Line, Project, RecentEntry } from '../../../shared/types'
 import { createEmptyProject, isProject } from '../../../shared/types'
 import { EXPORT_EXT, generateFile } from '../../../core/exporters'
 import { linesFromPlainText, parseImported, parseLyricJson } from '../../../core/parsers'
@@ -90,34 +90,52 @@ export function applyProject(project: Project, path: string | null): void {
 export async function openProject(): Promise<void> {
   const res = await api.dialog.openProject()
   if (!res) return
+  await applyProjectFile(res.path, res.content)
+}
+
+async function applyProjectFile(path: string, content: string): Promise<boolean> {
   try {
-    const data = JSON.parse(res.content) as unknown
+    const data = JSON.parse(content) as unknown
     if (looksLikeProject(data)) {
-      applyProject(data, res.path)
+      applyProject(data, path)
       await api.autosave.clear().catch(() => {})
-      await api.recent.add({
-        path: res.path,
-        name: baseName(res.path)
-      })
+      await api.recent.add({ path, name: baseName(path) })
       await refreshRecent()
       useUiStore.getState().toast('Proyecto abierto', 'success')
-      return
+      return true
     }
     if (
       Array.isArray(data) ||
       (data && typeof data === 'object' && Array.isArray((data as { lines?: unknown }).lines))
     ) {
-      const lines = parseLyricJson(res.content)
+      const lines = parseLyricJson(content)
       const project = { ...createEmptyProject(), lines }
-      useProjectStore.getState().setProject(project, res.path)
+      useProjectStore.getState().setProject(project, path)
       await api.autosave.clear().catch(() => {})
       useUiStore.getState().toast('Letra importada desde JSON', 'success')
-      return
+      return true
     }
     throw new Error('Formato desconocido')
   } catch {
     useUiStore.getState().toast('Archivo de proyecto invalido', 'error')
+    return false
   }
+}
+
+export async function openRecentProject(entry: RecentEntry): Promise<void> {
+  const res = await api.dialog.openProjectPath(entry.path)
+  if (!res) {
+    useUiStore
+      .getState()
+      .toast('No se pudo abrir ' + (entry.name || baseName(entry.path)), 'error')
+    return
+  }
+  await applyProjectFile(res.path, res.content)
+}
+
+export async function clearRecent(): Promise<void> {
+  await api.recent.clear().catch(() => {})
+  await refreshRecent()
 }
 
 export function newProject(): void {

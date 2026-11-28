@@ -20,6 +20,7 @@ export interface LyricsyncApi {
     openAudio: () => Promise<OpenAudioResult | null>
     openLyrics: () => Promise<LyricsFileResult | null>
     openProject: () => Promise<OpenProjectResult | null>
+    openProjectPath: (path: string) => Promise<OpenProjectResult | null>
     saveProject: (req: SaveRequest) => Promise<SaveResult>
     saveProjectAs: (req: SaveRequest) => Promise<SaveResult>
     saveExport: (req: SaveRequest) => Promise<SaveResult>

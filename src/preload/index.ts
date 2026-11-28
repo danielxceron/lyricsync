@@ -7,6 +7,7 @@ const api: LyricsyncApi = {
     openAudio: () => ipcRenderer.invoke(IPC.openAudio),
     openLyrics: () => ipcRenderer.invoke(IPC.openLyricsFile),
     openProject: () => ipcRenderer.invoke(IPC.openProject),
+    openProjectPath: path => ipcRenderer.invoke(IPC.openProjectPath, path),
     saveProject: req => ipcRenderer.invoke(IPC.saveProject, req),
     saveProjectAs: req => ipcRenderer.invoke(IPC.saveProjectAs, req),
     saveExport: req => ipcRenderer.invoke(IPC.saveExport, req)

@@ -360,6 +360,37 @@ kbd {
 .menu-item[data-highlighted] .shortcut {
   color: rgba(255, 255, 255, 0.75);
 }
+.menu-item .path {
+  margin-left: auto;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--text-mute);
+}
+.menu-item[data-highlighted] .path {
+  color: rgba(255, 255, 255, 0.75);
+}
+.menu-sub-content {
+  min-width: 300px;
+}
+.menu-sub-trigger .sub-chevron {
+  margin-left: auto;
+  color: var(--text-mute);
+}
+.menu-sub-trigger[data-highlighted] .sub-chevron,
+.menu-sub-trigger[data-state='open'] .sub-chevron {
+  color: #fff;
+}
+.menu-sub-trigger[data-state='open'] {
+  background: var(--accent);
+  color: #fff;
+}
+.menu-item[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
 .menu-item .check {
   width: 14px;
   color: var(--accent);

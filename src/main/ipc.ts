@@ -151,6 +151,19 @@ export function registerIpc(ctx: IpcContext): void {
   })
 
   ipcMain.handle(
+    IPC.openProjectPath,
+    async (_e, path: string): Promise<OpenProjectResult | null> => {
+      if (!/\.(lsproj|json)$/i.test(path)) return null
+      try {
+        const content = await readFile(path, 'utf8')
+        return { path, content }
+      } catch {
+        return null
+      }
+    }
+  )
+
+  ipcMain.handle(
     IPC.saveProject,
     async (_e, req: SaveRequest & { path?: string | null }): Promise<SaveResult> => {
       let target = req.path ?? null

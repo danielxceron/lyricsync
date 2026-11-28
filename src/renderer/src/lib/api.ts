@@ -18,6 +18,7 @@ const fallback: LyricsyncApi = {
     openAudio: async () => null,
     openLyrics: async () => null,
     openProject: async () => null,
+    openProjectPath: async () => null,
     saveProject: async req => {
       download(req.defaultName + '.' + req.ext, req.content)
       return { path: req.defaultName + '.' + req.ext, canceled: false }

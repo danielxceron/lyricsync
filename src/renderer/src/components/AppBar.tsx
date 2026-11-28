@@ -1,11 +1,21 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Check, Eye, EyeOff, Maximize2, MonitorPlay, Music, Settings } from 'lucide-react'
+import {
+  Check,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Maximize2,
+  MonitorPlay,
+  Music,
+  Settings
+} from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
-import type { Mode, TrackId } from '../../../shared/types'
+import type { Mode, RecentEntry, TrackId } from '../../../shared/types'
 import { useProjectStore } from '../store/project'
 import { useTransportStore } from '../store/transport'
 import { useUiStore } from '../store/ui'
 import { handleMenuCommand } from '../lib/commands'
+import { clearRecent, openRecentProject } from '../lib/project-actions'
 import { toggleAudioMute } from '../lib/audio-actions'
 import {
   closePresenter,
@@ -77,6 +87,15 @@ const TRACKS: { id: TrackId; label: string }[] = [
   { id: 'letters', label: 'Letras' }
 ]
 
+function recentLabel(entry: RecentEntry): string {
+  return entry.name.replace(/\.lsproj$/i, '') || entry.path
+}
+
+function recentFolder(path: string): string {
+  const parts = path.split(/[\\/]/)
+  return parts.length > 1 ? parts[parts.length - 2] : ''
+}
+
 export function AppBar(): ReactElement {
   const project = useProjectStore(s => s.project)
   const dirty = useProjectStore(s => s.dirty)
@@ -108,6 +127,49 @@ export function AppBar(): ReactElement {
         <Item shortcut="Ctrl+O" onSelect={() => handleMenuCommand('open-project')}>
           Abrir proyecto…
         </Item>
+        <DropdownMenu.Sub>
+          <DropdownMenu.SubTrigger className="menu-item menu-sub-trigger">
+            <span className="check" />
+            <span>Proyectos recientes</span>
+            <ChevronRight size={12} className="sub-chevron" />
+          </DropdownMenu.SubTrigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.SubContent
+              className="menu-content menu-sub-content"
+              sideOffset={6}
+              alignOffset={-4}
+            >
+              {ui.recent.length === 0 ? (
+                <DropdownMenu.Item className="menu-item menu-empty" disabled>
+                  <span className="check" />
+                  <span>Sin proyectos recientes</span>
+                </DropdownMenu.Item>
+              ) : (
+                ui.recent.map(entry => (
+                  <DropdownMenu.Item
+                    key={entry.path}
+                    className="menu-item"
+                    title={entry.path}
+                    onSelect={() => void openRecentProject(entry)}
+                  >
+                    <span className="check" />
+                    <span className="truncate">{recentLabel(entry)}</span>
+                    <span className="path">{recentFolder(entry.path)}</span>
+                  </DropdownMenu.Item>
+                ))
+              )}
+              <DropdownMenu.Separator className="menu-sep" />
+              <DropdownMenu.Item
+                className="menu-item"
+                disabled={ui.recent.length === 0}
+                onSelect={() => void clearRecent()}
+              >
+                <span className="check" />
+                <span>Vaciar lista</span>
+              </DropdownMenu.Item>
+            </DropdownMenu.SubContent>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Sub>
         <Item
           shortcut="Ctrl+Shift+O"
           onSelect={() => handleMenuCommand('open-audio')}
