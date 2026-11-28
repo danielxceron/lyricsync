@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Mode, Project, RecentEntry } from '../../../shared/types'
+import type { Line, Mode, Project, RecentEntry } from '../../../shared/types'
 import { uid } from '../../../core/id'
 
 export type SettingsSection = 'sync' | 'latency' | 'appearance' | 'tracks' | 'advanced'
@@ -43,6 +43,7 @@ export interface UiStore {
   recent: RecentEntry[]
   toasts: Toast[]
   revealLineId: string | null
+  lineClipboard: Line[]
   presenterOpen: boolean
 
   selectLine: (id: string, additive?: boolean) => void
@@ -66,6 +67,7 @@ export interface UiStore {
   toast: (message: string, kind?: ToastKind) => void
   dismissToast: (id: string) => void
   consumeReveal: () => void
+  setLineClipboard: (lines: Line[]) => void
   setPresenterOpen: (open: boolean) => void
 }
 
@@ -95,6 +97,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   recent: [],
   toasts: [],
   revealLineId: null,
+  lineClipboard: [],
   presenterOpen: false,
 
   selectLine: (id, additive = false) =>
@@ -157,5 +160,6 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   dismissToast: id =>
     set(state => ({ toasts: state.toasts.filter(t => t.id !== id) })),
   consumeReveal: () => set({ revealLineId: null }),
+  setLineClipboard: lines => set({ lineClipboard: lines }),
   setPresenterOpen: presenterOpen => set({ presenterOpen })
 }))

@@ -5,6 +5,7 @@ import { openAudioDialog, toggleAudioMute } from '../lib/audio-actions'
 import { closePresenter, openPresenter, togglePresenterFullscreen } from '../lib/presenter'
 import {
   clearSelectedSync,
+  copySelectedLines,
   deleteSelected,
   duplicateSelected,
   fitTimeline,
@@ -12,6 +13,7 @@ import {
   markLoopB,
   nudgeSelected,
   openShortcuts,
+  pasteLinesAt,
   selectAllLines,
   selectNext,
   setEndAtPlayhead,
@@ -114,6 +116,16 @@ export function useShortcuts(): void {
       if (mod && key === 'd') {
         e.preventDefault()
         duplicateSelected()
+        return
+      }
+      if (mod && key === 'c') {
+        e.preventDefault()
+        copySelectedLines()
+        return
+      }
+      if (mod && key === 'v') {
+        e.preventDefault()
+        pasteLinesAt()
         return
       }
       if (mod && key === 'l') {

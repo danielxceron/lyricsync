@@ -231,3 +231,90 @@ test('normalizeProject ordena las lineas por tiempo', () => {
     ['early', 'late', 'none']
   )
 })
+
+test('pegar una linea en el playhead crea una copia con ids nuevos', () => {
+  seed([makeLine({ id: 'l1', startMs: 1000, endMs: 3000 })])
+  const store = useProjectStore.getState()
+  const source = structuredClone(store.project.lines)
+  const created = store.pasteLines(source, 8000, 60000, 2000)
+  const lines = useProjectStore.getState().project.lines
+
+  assert.equal(lines.length, 2)
+  assert.equal(created.length, 1)
+  const copy = lines.find(l => l.id === created[0])
+  assert.ok(copy)
+  assert.equal(copy.startMs, 8000)
+  assert.equal(copy.endMs, 10000)
+  assert.equal(copy.words[0].startMs, 8000)
+  assert.equal(copy.words[0].endMs, 8500)
+  assert.equal(copy.words[0].letters?.[0].ms, 8000)
+  assert.notEqual(copy.words[0].id, lines[0].words[0].id)
+  assert.deepEqual(
+    lines.map(l => l.id),
+    ['l1', created[0]]
+  )
+})
+
+test('pegar un bloque conserva las distancias relativas', () => {
+  seed([
+    makeLine({ id: 'l1', startMs: 1000, endMs: 3000 }),
+    makeLine({ id: 'l2', startMs: 5000, endMs: 7000 })
+  ])
+  const store = useProjectStore.getState()
+  const source = structuredClone(store.project.lines)
+  const created = store.pasteLines(source, 10000, 60000, 2000)
+  const lines = useProjectStore.getState().project.lines
+  const byId = new Map(lines.map(l => [l.id, l]))
+
+  assert.equal(created.length, 2)
+  assert.equal(byId.get(created[0])?.startMs, 10000)
+  assert.equal(byId.get(created[0])?.endMs, 12000)
+  assert.equal(byId.get(created[1])?.startMs, 14000)
+  assert.equal(byId.get(created[1])?.endMs, 16000)
+})
+
+test('pegar recorta el bloque al final del audio', () => {
+  seed([
+    makeLine({ id: 'l1', startMs: 1000, endMs: 3000 }),
+    makeLine({ id: 'l2', startMs: 5000, endMs: 7000 })
+  ])
+  const store = useProjectStore.getState()
+  const source = structuredClone(store.project.lines)
+  const created = store.pasteLines(source, 10000, 12000, 2000)
+  const lines = useProjectStore.getState().project.lines
+  const byId = new Map(lines.map(l => [l.id, l]))
+
+  assert.equal(byId.get(created[0])?.startMs, 6000)
+  assert.equal(byId.get(created[0])?.endMs, 8000)
+  assert.equal(byId.get(created[1])?.startMs, 10000)
+  assert.equal(byId.get(created[1])?.endMs, 12000)
+})
+
+test('pegar una linea sin sync la coloca en el playhead', () => {
+  const unsynced = { ...makeLine({ id: 'u' }), startMs: null, endMs: null, words: [] }
+  seed([unsynced])
+  const store = useProjectStore.getState()
+  const source = structuredClone(store.project.lines)
+  const created = store.pasteLines(source, 4000, 60000, 2000)
+  const copy = useProjectStore
+    .getState()
+    .project.lines.find(l => l.id === created[0])
+
+  assert.ok(copy)
+  assert.equal(copy.startMs, 4000)
+  assert.equal(copy.endMs, 6000)
+})
+
+test('pegar es un solo paso de deshacer', () => {
+  seed([makeLine({ id: 'l1', startMs: 1000, endMs: 3000 })])
+  const store = useProjectStore.getState()
+  const source = structuredClone(store.project.lines)
+  store.pasteLines(source, 8000, 60000, 2000)
+  assert.equal(useProjectStore.getState().project.lines.length, 2)
+
+  useProjectStore.getState().undo()
+  assert.deepEqual(
+    useProjectStore.getState().project.lines.map(l => l.id),
+    ['l1']
+  )
+})

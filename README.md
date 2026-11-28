@@ -47,6 +47,17 @@ modo que la sincronización fina nunca se desalinea.
   letras); los tiradores izquierdo y derecho recortan el inicio y el fin. La
   palabra queda acotada al rango de su línea.
 - **Letras**: cada marca se coloca y se arrastra de forma independiente.
+- **Seguir cursor y selección**: con el toggle **Seguir** activo (cabecera del
+  timeline o menú Ver), el carril se desplaza para mantener a la vista el playhead y
+  la línea seleccionada. Funciona también en pausa: al hacer clic en una línea de la
+  lista de letra, al saltar con las flechas, `Home`/`End` o «Ir», y al elegir la
+  línea con `↑`/`↓`. Si el punto ya se ve, no mueve el scroll.
+- **Copiar y pegar**: `Ctrl+C` copia las líneas seleccionadas (texto, palabras,
+  letras y tiempos) a un portapapeles interno. `Ctrl+V` las pega como líneas nuevas
+  ancladas al playhead, conservando las distancias relativas del bloque y recortando
+  al final del audio. El menú contextual del clip ofrece «Copiar línea» y el del
+  carril «Pegar aquí», en el punto donde se hizo clic. Pegar es un solo paso de
+  deshacer.
 
 ---
 
@@ -173,6 +184,8 @@ La compatibilidad con el plugin web se mantiene a través de `PLUGIN-SPEC.md`.
 | `Shift+Supr`     | Eliminar las líneas seleccionadas            |
 | `Ctrl+K`         | Dividir la línea bajo el playhead            |
 | `Ctrl+D`         | Duplicar la selección                        |
+| `Ctrl+C`         | Copiar las líneas seleccionadas              |
+| `Ctrl+V`         | Pegar en el playhead                         |
 
 ### Edición y vista
 

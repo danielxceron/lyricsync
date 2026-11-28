@@ -2,6 +2,7 @@ import {
   Clock,
   Languages,
   ListMusic,
+  LocateFixed,
   Magnet,
   MoveHorizontal,
   Pause,
@@ -166,8 +167,9 @@ export function Toolbar(): ReactElement {
         <button
           className={`tl-toggle ${opts.followPlayhead ? 'on' : ''}`}
           onClick={toggleFollow}
-          title="Seguir al playhead"
+          title="Seguir cursor y selección"
         >
+          <LocateFixed size={13} />
           <span className="tl-text">Seguir</span>
         </button>
         <button

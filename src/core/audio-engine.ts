@@ -2,6 +2,7 @@ export type AudioEvent =
   | 'playstate'
   | 'ended'
   | 'time'
+  | 'seek'
   | 'metadata'
   | 'error'
   | 'sourcechange'
@@ -186,6 +187,7 @@ export class AudioEngine {
     const target = Math.max(0, Math.min(this.duration ? this.duration * 1000 : ms, ms))
     this.el.currentTime = target / 1000
     this.emit('time')
+    this.emit('seek')
     this.emitFrame()
     return target
   }

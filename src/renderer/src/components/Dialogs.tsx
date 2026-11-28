@@ -102,6 +102,8 @@ function ShortcutsDialog(): ReactElement {
     { label: 'Deshacer / rehacer', keys: ['Ctrl', 'Z'] },
     { label: 'Dividir', keys: ['Ctrl', 'K'] },
     { label: 'Duplicar', keys: ['Ctrl', 'D'] },
+    { label: 'Copiar línea', keys: ['Ctrl', 'C'] },
+    { label: 'Pegar en el playhead', keys: ['Ctrl', 'V'] },
     { label: 'Eliminar línea', keys: ['Shift', 'Supr'] },
     { label: 'Borrar sync', keys: ['Supr'] },
     { label: 'Seleccionar todo', keys: ['Ctrl', 'A'] },

@@ -153,6 +153,46 @@ export function duplicateSelected(): void {
   toast(created.length + ' linea(s) duplicada(s)')
 }
 
+export function copySelectedLines(): void {
+  const ps = useProjectStore.getState()
+  const ui = useUiStore.getState()
+  const ids = ui.selection.length
+    ? ui.selection
+    : ui.activeLineId
+      ? [ui.activeLineId]
+      : []
+  if (!ids.length) {
+    toast('Selecciona una línea para copiar')
+    return
+  }
+  const set_ = new Set(ids)
+  const lines = ps.project.lines.filter(l => set_.has(l.id))
+  if (!lines.length) return
+  ui.setLineClipboard(structuredClone(lines))
+  toast(lines.length + ' línea(s) copiada(s)', 'success')
+}
+
+export function pasteLinesAt(atMs?: number): void {
+  const ps = useProjectStore.getState()
+  const ui = useUiStore.getState()
+  if (!ui.lineClipboard.length) {
+    toast('No hay líneas copiadas')
+    return
+  }
+  const ms = Math.round(atMs ?? audioEngine.getCurrentMs())
+  const created = ps.pasteLines(
+    ui.lineClipboard,
+    ms,
+    durationMs(),
+    ps.project.opts.defaultDuration
+  )
+  if (!created.length) return
+  ui.selectLine(created[0])
+  ui.selectAll(created)
+  ui.setActiveLine(created[0])
+  toast(created.length + ' línea(s) pegada(s)', 'success')
+}
+
 export function splitAtPlayhead(): void {
   const ps = useProjectStore.getState()
   const ui = useUiStore.getState()
@@ -300,6 +340,12 @@ export function handleMenuCommand(command: string): void {
       break
     case 'duplicate':
       duplicateSelected()
+      break
+    case 'copy':
+      copySelectedLines()
+      break
+    case 'paste':
+      pasteLinesAt()
       break
     case 'clear-sync':
       clearSelectedSync()

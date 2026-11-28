@@ -1,8 +1,11 @@
 import * as ContextMenu from '@radix-ui/react-context-menu'
 import {
+  ClipboardPaste,
   Clock,
+  Copy,
   Eye,
   EyeOff,
+  LocateFixed,
   Magnet,
   Maximize2,
   Music,
@@ -38,8 +41,10 @@ import { useTransportStore } from '../../store/transport'
 import { useUiStore } from '../../store/ui'
 import { seekTo } from '../../lib/audio-actions'
 import {
+  copySelectedLines,
   deleteSelected,
   duplicateSelected,
+  pasteLinesAt,
   setEndAtPlayhead,
   setStartAtPlayhead,
   splitAtPlayhead,
@@ -89,6 +94,8 @@ export function Timeline(): ReactElement {
   const selection = useUiStore(s => s.selection)
   const selectedWord = useUiStore(s => s.selectedWord)
   const activeLineId = useUiStore(s => s.activeLineId)
+  const revealLineId = useUiStore(s => s.revealLineId)
+  const lineClipboard = useUiStore(s => s.lineClipboard)
   const height = useUiStore(s => s.timelineHeight)
 
   const pps = project.view.pxPerSecond
@@ -173,6 +180,18 @@ export function Timeline(): ReactElement {
     seekTo(Math.max(0, Math.min(limit, ms)))
   }
 
+  /** Desplaza el carril solo si el punto queda fuera de la zona visible. */
+  const ensureVisible = (ms: number): void => {
+    const el = scrollRef.current
+    if (!el) return
+    const px = msToPx(ms, pps)
+    const viewLeft = el.scrollLeft
+    const viewRight = el.scrollLeft + laneViewW
+    if (px < viewLeft + 24 || px > viewRight - 70) {
+      el.scrollLeft = Math.max(0, px - laneViewW * 0.28)
+    }
+  }
+
   const applyZoom = (factor: number, clientX?: number): void => {
     const rect = scrollRef.current?.getBoundingClientRect()
     const anchorPx =
@@ -224,15 +243,26 @@ export function Timeline(): ReactElement {
 
   useEffect(() => {
     if (!opts.followPlayhead || !playing) return
-    const el = scrollRef.current
-    if (!el) return
-    const px = msToPx(currentMs, pps)
-    const viewLeft = el.scrollLeft
-    const viewRight = el.scrollLeft + laneViewW
-    if (px < viewLeft + 24 || px > viewRight - 70) {
-      el.scrollLeft = Math.max(0, px - laneViewW * 0.28)
-    }
+    ensureVisible(currentMs)
   }, [currentMs, playing, opts.followPlayhead, pps, laneViewW])
+
+  // Saltos en pausa (clic en letra, regla, flechas, Home/End, «Ir»…).
+  useEffect(() => {
+    if (!opts.followPlayhead) return
+    return audioEngine.on('seek', () => ensureVisible(audioEngine.getCurrentMs()))
+  }, [opts.followPlayhead, pps, laneViewW])
+
+  // Línea seleccionada desde fuera del timeline (letra, ↑/↓…).
+  useEffect(() => {
+    if (!revealLineId) return
+    useUiStore.getState().consumeReveal()
+    if (!opts.followPlayhead) return
+    const line = useProjectStore
+      .getState()
+      .project.lines.find(l => l.id === revealLineId)
+    if (!line || line.startMs === null) return
+    ensureVisible(line.startMs)
+  }, [revealLineId, opts.followPlayhead, pps, laneViewW])
 
   /* ---------------- interacciones ---------------- */
   const onResizeDown = (e: ReactPointerEvent): void => {
@@ -301,6 +331,8 @@ export function Timeline(): ReactElement {
     if (additive) ui.toggleLine(line.id)
     else if (!ui.selection.includes(line.id)) ui.selectLine(line.id)
     ui.setActiveLine(line.id)
+    // Seleccionar desde el propio timeline no debe desplazar el carril.
+    ui.consumeReveal()
 
     const ids = useUiStore.getState().selection
     const effectiveIds = ids.includes(line.id) ? ids : [line.id]
@@ -563,6 +595,7 @@ export function Timeline(): ReactElement {
     const ui = useUiStore.getState()
     ui.selectLine(line.id)
     ui.setActiveLine(line.id)
+    ui.consumeReveal()
   }
 
   const addLineAt = (ms: number): void => {
@@ -657,6 +690,16 @@ export function Timeline(): ReactElement {
               }}
             >
               Duplicar
+            </ContextMenu.Item>
+            <ContextMenu.Item
+              className="menu-item"
+              onSelect={() => {
+                selectForMenu(line)
+                copySelectedLines()
+              }}
+            >
+              <Copy size={12} />
+              Copiar línea
             </ContextMenu.Item>
             <ContextMenu.Item
               className="menu-item"
@@ -876,8 +919,9 @@ export function Timeline(): ReactElement {
           <button
             className={`tl-toggle ${opts.followPlayhead ? 'on' : ''}`}
             onClick={toggleFollow}
-            title="Seguir al playhead"
+            title="Seguir cursor y selección"
           >
+            <LocateFixed size={12} />
             Seguir
           </button>
           <div className="tl-zoom">
@@ -1034,6 +1078,14 @@ export function Timeline(): ReactElement {
                 >
                   <Plus size={12} />
                   Añadir línea aquí
+                </ContextMenu.Item>
+                <ContextMenu.Item
+                  className="menu-item"
+                  disabled={!lineClipboard.length}
+                  onSelect={() => pasteLinesAt(laneMenuMs.current)}
+                >
+                  <ClipboardPaste size={12} />
+                  Pegar aquí
                 </ContextMenu.Item>
                 <ContextMenu.Item
                   className="menu-item"

@@ -73,6 +73,12 @@ export interface ProjectStore {
   clearAllSync: () => void
   deleteLines: (ids: string[]) => void
   duplicateLines: (ids: string[], durationMs: number) => string[]
+  pasteLines: (
+    source: Line[],
+    atMs: number,
+    durationMs: number,
+    defaultDuration: number
+  ) => string[]
   insertLineAfter: (id: string) => string | null
   addLine: (startMs: number | null) => string
   splitAt: (ms: number) => string | null
@@ -170,6 +176,44 @@ function shiftLineWords(line: Line, deltaMs: number): void {
       }
     }
   }
+}
+
+/** Copia una linea con ids nuevos, conservando texto, tiempos y estructura. */
+function cloneLine(line: Line): Line {
+  return {
+    id: uid('l'),
+    text: line.text,
+    startMs: line.startMs,
+    endMs: line.endMs,
+    words: line.words.map(w => ({
+      id: uid('w'),
+      word: w.word,
+      startMs: w.startMs,
+      endMs: w.endMs,
+      letters: w.letters
+        ? w.letters.map(l => ({
+            ch: l.ch,
+            ms: l.ms,
+            endMs: l.endMs ?? null
+          }))
+        : undefined
+    }))
+  }
+}
+
+/** Primer tiempo conocido de una linea: su inicio o, si no lo tiene, sus palabras. */
+function firstKnownMs(line: Line): number | null {
+  if (line.startMs !== null) return line.startMs
+  let min: number | null = null
+  for (const w of line.words) {
+    if (w.startMs !== null && (min === null || w.startMs < min)) min = w.startMs
+    if (w.letters) {
+      for (const l of w.letters) {
+        if (l.ms !== null && (min === null || l.ms < min)) min = l.ms
+      }
+    }
+  }
+  return min
 }
 
 export const useProjectStore = create<ProjectStore>()(
@@ -487,25 +531,7 @@ export const useProjectStore = create<ProjectStore>()(
           const copies = lines.filter(l => set_.has(l.id))
           let insertAt = lines.length
           for (const line of copies) {
-            const copy: Line = {
-              id: uid('l'),
-              text: line.text,
-              startMs: line.startMs,
-              endMs: line.endMs,
-              words: line.words.map(w => ({
-                id: uid('w'),
-                word: w.word,
-                startMs: w.startMs,
-                endMs: w.endMs,
-                letters: w.letters
-                  ? w.letters.map(l => ({
-                      ch: l.ch,
-                      ms: l.ms,
-                      endMs: l.endMs ?? null
-                    }))
-                  : undefined
-              }))
-            }
+            const copy = cloneLine(line)
             const shift = 250
             if (copy.startMs !== null) {
               const prevStart = copy.startMs
@@ -524,6 +550,64 @@ export const useProjectStore = create<ProjectStore>()(
             created.push(copy.id)
             lines.splice(insertAt, 0, copy)
             insertAt++
+          }
+        })
+        return created
+      },
+
+      pasteLines: (source, atMs, durationMs, defaultDuration) => {
+        const created: string[] = []
+        if (!source.length) return created
+        mutate(lines => {
+          const anchors = source.map(firstKnownMs)
+          const known = anchors.filter((a): a is number => a !== null)
+          const base = known.length ? Math.min(...known) : null
+          let delta = base === null ? 0 : Math.round(atMs - base)
+
+          if (base !== null) {
+            let maxEnd = -Infinity
+            source.forEach((line, i) => {
+              const anchor = anchors[i]
+              if (anchor === null) return
+              maxEnd = Math.max(
+                maxEnd,
+                (line.endMs ?? anchor + defaultDuration) + delta
+              )
+            })
+            if (durationMs > 0 && maxEnd > durationMs) {
+              delta -= maxEnd - durationMs
+            }
+            if (base + delta < 0) delta = -base
+          }
+
+          // Las lineas sin ningun tiempo se apilan tras el bloque pegado.
+          let cursor = atMs
+          if (base !== null) {
+            source.forEach((line, i) => {
+              const anchor = anchors[i]
+              if (anchor === null) return
+              cursor = Math.max(
+                cursor,
+                (line.endMs ?? anchor + defaultDuration) + delta
+              )
+            })
+          }
+
+          for (let i = 0; i < source.length; i++) {
+            const line = source[i]
+            const anchor = anchors[i]
+            const copy = cloneLine(line)
+            if (anchor !== null) {
+              if (delta !== 0) shiftLineWords(copy, delta)
+              copy.startMs = anchor + delta
+              copy.endMs = (line.endMs ?? anchor + defaultDuration) + delta
+            } else {
+              copy.startMs = Math.round(cursor)
+              copy.endMs = Math.round(cursor + defaultDuration)
+              cursor += defaultDuration
+            }
+            created.push(copy.id)
+            lines.push(copy)
           }
         })
         return created

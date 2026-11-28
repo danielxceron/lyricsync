@@ -145,6 +145,16 @@ export function AppBar(): ReactElement {
         <Item shortcut="Ctrl+D" onSelect={() => handleMenuCommand('duplicate')}>
           Duplicar línea
         </Item>
+        <Item shortcut="Ctrl+C" onSelect={() => handleMenuCommand('copy')}>
+          Copiar línea
+        </Item>
+        <Item
+          shortcut="Ctrl+V"
+          disabled={!ui.lineClipboard.length}
+          onSelect={() => handleMenuCommand('paste')}
+        >
+          Pegar en el playhead
+        </Item>
         <Item shortcut="Ctrl+K" onSelect={() => handleMenuCommand('split')}>
           Dividir en el playhead
         </Item>
@@ -222,7 +232,7 @@ export function AppBar(): ReactElement {
           checked={project.opts.followPlayhead}
           onSelect={() => handleMenuCommand('toggle-follow')}
         >
-          Seguir al playhead
+          Seguir cursor y selección
         </Item>
         <Item
           checked={project.opts.autoScroll}
