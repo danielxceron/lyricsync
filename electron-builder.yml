@@ -1,0 +1,29 @@
+appId: com.lyricsync.desktop
+productName: LyricSync
+copyright: Copyright © 2026 LyricSync
+directories:
+  buildResources: build
+  output: release
+files:
+  - out/**
+  - build/icon.png
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: LyricSync
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}

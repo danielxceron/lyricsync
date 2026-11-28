@@ -1,0 +1,620 @@
+import { create } from 'zustand'
+import { immer } from 'zustand/middleware/immer'
+import type {
+  AudioInfo,
+  Line,
+  Opts,
+  Project,
+  ProjectMeta,
+  TimelineView,
+  TrackId,
+  Word
+} from '../../../shared/types'
+import { DEFAULT_OPTS, DEFAULT_VIEW, createEmptyProject } from '../../../shared/types'
+import { uid } from '../../../core/id'
+import { moveRange, resizeRange, splitLineAt } from '../../../core/timeline-math'
+import { ensureLetters } from '../../../core/karaoke'
+
+const MAX_HISTORY = 120
+
+interface HistoryState {
+  past: Line[][]
+  future: Line[][]
+}
+
+export interface ProjectStore {
+  project: Project
+  filePath: string | null
+  dirty: boolean
+  history: HistoryState
+  gestureBase: Line[] | null
+
+  setProject: (project: Project, filePath?: string | null) => void
+  reset: () => void
+  setAudio: (audio: AudioInfo) => void
+  setMeta: (patch: Partial<ProjectMeta>) => void
+  setOpt: <K extends keyof Opts>(key: K, value: Opts[K]) => void
+  setView: (patch: Partial<TimelineView>) => void
+  toggleTrack: (id: TrackId) => void
+
+  importLines: (lines: Line[]) => void
+  setLineText: (id: string, text: string) => void
+  updateLine: (id: string, patch: Partial<Pick<Line, 'text' | 'startMs' | 'endMs'>>) => void
+  setLineTimes: (id: string, startMs: number | null, endMs: number | null) => void
+  setLineTimesMany: (
+    updates: { id: string; startMs: number | null; endMs: number | null }[],
+    shiftWords?: boolean
+  ) => void
+  moveLines: (ids: string[], deltaMs: number, durationMs: number) => void
+  resizeLine: (
+    id: string,
+    edge: 'start' | 'end',
+    ms: number,
+    durationMs: number,
+    minDuration?: number
+  ) => void
+  nudgeLines: (ids: string[], deltaMs: number, durationMs: number) => void
+  setWordTimes: (
+    lineId: string,
+    wordId: string,
+    startMs: number | null,
+    endMs: number | null,
+    shiftLetters?: boolean
+  ) => void
+  setLetterTime: (
+    lineId: string,
+    wordId: string,
+    letterIndex: number,
+    ms: number | null,
+    endMs?: number | null
+  ) => void
+  clearSync: (ids: string[]) => void
+  clearAllSync: () => void
+  deleteLines: (ids: string[]) => void
+  duplicateLines: (ids: string[], durationMs: number) => string[]
+  insertLineAfter: (id: string) => string | null
+  addLine: (startMs: number | null) => string
+  splitAt: (ms: number) => string | null
+  undo: () => void
+  redo: () => void
+  beginGesture: () => void
+  endGesture: () => void
+  markSaved: (path: string) => void
+  setDirty: (dirty: boolean) => void
+}
+
+function now(): string {
+  return new Date().toISOString()
+}
+
+function normalizeLine(line: Partial<Line>): Line {
+  return {
+    id: line.id ?? uid('l'),
+    text: String(line.text ?? ''),
+    startMs: typeof line.startMs === 'number' ? line.startMs : null,
+    endMs: typeof line.endMs === 'number' ? line.endMs : null,
+    words: Array.isArray(line.words)
+      ? line.words.map(w => ({
+          id: w.id ?? uid('w'),
+          word: String(w.word ?? ''),
+          startMs: typeof w.startMs === 'number' ? w.startMs : null,
+          endMs: typeof w.endMs === 'number' ? w.endMs : null,
+          letters: Array.isArray(w.letters)
+            ? w.letters.map(l => ({
+                ch: String(l.ch ?? ''),
+                ms: typeof l.ms === 'number' ? l.ms : null,
+                endMs: typeof l.endMs === 'number' ? l.endMs : null
+              }))
+            : undefined
+        }))
+      : []
+  }
+}
+
+export function normalizeProject(input: Partial<Project>): Project {
+  const base = createEmptyProject()
+  return {
+    format: 'lyricsync-project',
+    version: 1,
+    audio: {
+      path: input.audio?.path ?? null,
+      name: String(input.audio?.name ?? ''),
+      durationMs: Number(input.audio?.durationMs ?? 0)
+    },
+    lines: Array.isArray(input.lines) ? input.lines.map(normalizeLine) : [],
+    opts: { ...DEFAULT_OPTS, ...(input.opts ?? {}) },
+    view: {
+      ...DEFAULT_VIEW,
+      ...(input.view ?? {}),
+      collapsedTracks: Array.isArray(input.view?.collapsedTracks)
+        ? input.view.collapsedTracks
+        : []
+    },
+    meta: {
+      ...base.meta,
+      ...(input.meta ?? {})
+    }
+  }
+}
+
+function findLine(lines: Line[], id: string): Line | undefined {
+  return lines.find(l => l.id === id)
+}
+
+/** Desplaza palabras y letras de una linea para que viajen con ella. */
+function shiftLineWords(line: Line, deltaMs: number): void {
+  for (const w of line.words) {
+    if (w.startMs !== null) w.startMs += deltaMs
+    if (w.endMs !== null) w.endMs += deltaMs
+    if (w.letters) {
+      for (const l of w.letters) {
+        if (l.ms !== null) l.ms += deltaMs
+        if (l.endMs !== null) l.endMs += deltaMs
+      }
+    }
+  }
+}
+
+export const useProjectStore = create<ProjectStore>()(
+  immer((set, get) => {
+    const record = (before: Line[]): void => {
+      set(s => {
+        s.history.past.push(before)
+        if (s.history.past.length > MAX_HISTORY) s.history.past.shift()
+        s.history.future = []
+        s.dirty = true
+        s.project.meta.updatedAt = now()
+      })
+    }
+
+    const mutate = (fn: (lines: Line[]) => void, recordHistory = true): void => {
+      const before = recordHistory ? structuredClone(get().project.lines) : null
+      set(s => {
+        fn(s.project.lines)
+        s.project.meta.updatedAt = now()
+        if (!recordHistory) s.dirty = true
+      })
+      if (recordHistory && before) record(before)
+    }
+
+    return {
+      project: createEmptyProject(),
+      filePath: null,
+      dirty: false,
+      history: { past: [], future: [] },
+      gestureBase: null,
+
+      setProject: (project, filePath = null) =>
+        set(s => {
+          s.project = normalizeProject(project)
+          s.filePath = filePath
+          s.dirty = false
+          s.history = { past: [], future: [] }
+          s.gestureBase = null
+        }),
+
+      reset: () =>
+        set(s => {
+          s.project = createEmptyProject()
+          s.filePath = null
+          s.dirty = false
+          s.history = { past: [], future: [] }
+          s.gestureBase = null
+        }),
+
+      setAudio: audio =>
+        set(s => {
+          const cur = s.project.audio
+          if (cur.path === audio.path && cur.name === audio.name) {
+            if (
+              audio.durationMs > 0 &&
+              Math.abs(cur.durationMs - audio.durationMs) >= 1
+            ) {
+              s.project.audio.durationMs = audio.durationMs
+            }
+            return
+          }
+          s.project.audio = { ...audio }
+          s.dirty = true
+          s.project.meta.updatedAt = now()
+        }),
+
+      setMeta: patch =>
+        set(s => {
+          Object.assign(s.project.meta, patch)
+          s.dirty = true
+          s.project.meta.updatedAt = now()
+        }),
+
+      setOpt: (key, value) =>
+        set(s => {
+          s.project.opts[key] = value as never
+          s.dirty = true
+          s.project.meta.updatedAt = now()
+        }),
+
+      setView: patch =>
+        set(s => {
+          Object.assign(s.project.view, patch)
+        }),
+
+      toggleTrack: id =>
+        set(s => {
+          const arr = s.project.view.collapsedTracks
+          const i = arr.indexOf(id)
+          if (i >= 0) arr.splice(i, 1)
+          else arr.push(id)
+        }),
+
+      importLines: lines => mutate(current => {
+        current.splice(0, current.length, ...lines)
+      }),
+
+      setLineText: (id, text) =>
+        mutate(lines => {
+          const line = findLine(lines, id)
+          if (!line) return
+          const old = line.words
+          line.text = text
+          const words = text.trim().split(/\s+/).filter(Boolean)
+          line.words = words.map((w, i) => ({
+            id: old[i]?.id ?? uid('w'),
+            word: w,
+            startMs: old[i]?.startMs ?? null,
+            endMs: old[i]?.endMs ?? null,
+            letters: old[i]?.letters
+          }))
+        }),
+
+      updateLine: (id, patch) =>
+        mutate(lines => {
+          const line = findLine(lines, id)
+          if (!line) return
+          Object.assign(line, patch)
+        }),
+
+      setLineTimes: (id, startMs, endMs) =>
+        mutate(lines => {
+          const line = findLine(lines, id)
+          if (!line) return
+          line.startMs = startMs
+          line.endMs = endMs
+        }, false),
+
+      setLineTimesMany: (updates, shiftWords = false) =>
+        mutate(lines => {
+          for (const u of updates) {
+            const line = findLine(lines, u.id)
+            if (!line) continue
+            const prevStart = line.startMs
+            line.startMs = u.startMs
+            line.endMs = u.endMs
+            if (shiftWords && prevStart !== null && u.startMs !== null) {
+              const d = u.startMs - prevStart
+              if (d !== 0) shiftLineWords(line, d)
+            }
+          }
+        }, false),
+
+      moveLines: (ids, deltaMs, durationMs) =>
+        mutate(lines => {
+          const selected = ids
+            .map(id => findLine(lines, id))
+            .filter((l): l is Line => Boolean(l) && l!.startMs !== null)
+          if (!selected.length) return
+          let minStart = Infinity
+          let maxEnd = -Infinity
+          for (const l of selected) {
+            minStart = Math.min(minStart, l.startMs as number)
+            maxEnd = Math.max(maxEnd, l.endMs ?? ((l.startMs as number) + 1000))
+          }
+          const clamped = Math.max(-minStart, Math.min(durationMs - maxEnd, deltaMs))
+          for (const l of selected) {
+            const range = moveRange(
+              l.startMs as number,
+              l.endMs ?? ((l.startMs as number) + 1000),
+              clamped,
+              durationMs
+            )
+            l.startMs = range.startMs
+            l.endMs = range.endMs
+          }
+        }, false),
+
+      resizeLine: (id, edge, ms, durationMs, minDuration = 80) =>
+        mutate(lines => {
+          const line = findLine(lines, id)
+          if (!line || line.startMs === null) return
+          const end = line.endMs ?? line.startMs + 2000
+          const range = resizeRange(line.startMs, end, edge, ms, minDuration, durationMs)
+          line.startMs = range.startMs
+          line.endMs = range.endMs
+        }, false),
+
+      nudgeLines: (ids, deltaMs, durationMs) =>
+        mutate(lines => {
+          const selected = ids
+            .map(id => findLine(lines, id))
+            .filter((l): l is Line => Boolean(l) && l!.startMs !== null)
+          if (!selected.length) return
+          let minStart = Infinity
+          let maxEnd = -Infinity
+          for (const l of selected) {
+            minStart = Math.min(minStart, l.startMs as number)
+            maxEnd = Math.max(maxEnd, l.endMs ?? ((l.startMs as number) + 1000))
+          }
+          const clamped = Math.max(-minStart, Math.min(durationMs - maxEnd, deltaMs))
+          for (const l of selected) {
+            const prevStart = l.startMs as number
+            const range = moveRange(
+              prevStart,
+              l.endMs ?? (prevStart + 1000),
+              clamped,
+              durationMs
+            )
+            if (range.startMs !== null && range.startMs !== prevStart) {
+              shiftLineWords(l, range.startMs - prevStart)
+            }
+            l.startMs = range.startMs
+            l.endMs = range.endMs
+          }
+        }),
+
+      setWordTimes: (lineId, wordId, startMs, endMs, shiftLetters = false) =>
+        mutate(lines => {
+          const line = findLine(lines, lineId)
+          if (!line) return
+          const word = line.words.find(w => w.id === wordId)
+          if (!word) return
+          const prevStart = word.startMs
+          word.startMs = startMs
+          word.endMs = endMs
+          // Al mover una palabra, sus letras viajan con ella para que el
+          // karaoke no se desalinee.
+          if (shiftLetters && prevStart !== null && startMs !== null) {
+            const d = startMs - prevStart
+            if (d !== 0 && word.letters) {
+              for (const l of word.letters) {
+                if (l.ms !== null) l.ms += d
+                if (l.endMs !== null) l.endMs += d
+              }
+            }
+          }
+          if (startMs !== null && (line.startMs === null || startMs < line.startMs)) {
+            line.startMs = startMs
+          }
+          // No tocamos line.endMs: el fin de una palabra no debe redefinir el
+          // rango de la linea (al mover una palabra, el fin implicito de la
+          // linea se convertiria en un tope artificial para el siguiente
+          // arrastre). El fin de linea solo cambia con operaciones de linea.
+        }, false),
+
+      setLetterTime: (lineId, wordId, letterIndex, ms, endMs) =>
+        mutate(lines => {
+          const line = findLine(lines, lineId)
+          if (!line) return
+          const word = line.words.find(w => w.id === wordId)
+          if (!word) return
+          const letters = ensureLetters(word)
+          if (!letters[letterIndex]) return
+          letters[letterIndex].ms = ms
+          if (endMs !== undefined) letters[letterIndex].endMs = endMs
+          if (ms !== null) {
+            if (word.startMs === null || ms < word.startMs) word.startMs = ms
+            if (word.endMs === null || ms > word.endMs) word.endMs = ms
+            if (line.startMs === null || ms < line.startMs) line.startMs = ms
+            if (line.endMs === null || ms > line.endMs) line.endMs = ms
+          }
+        }, false),
+
+      clearSync: ids =>
+        mutate(lines => {
+          const set_ = new Set(ids)
+          for (const line of lines) {
+            if (set_.size && !set_.has(line.id)) continue
+            line.startMs = null
+            line.endMs = null
+            for (const w of line.words) {
+              w.startMs = null
+              w.endMs = null
+              if (w.letters) {
+                for (const l of w.letters) {
+                  l.ms = null
+                  l.endMs = null
+                }
+              }
+            }
+          }
+        }),
+
+      clearAllSync: () =>
+        mutate(lines => {
+          for (const line of lines) {
+            line.startMs = null
+            line.endMs = null
+            for (const w of line.words) {
+              w.startMs = null
+              w.endMs = null
+              if (w.letters) {
+                for (const l of w.letters) {
+                  l.ms = null
+                  l.endMs = null
+                }
+              }
+            }
+          }
+        }),
+
+      deleteLines: ids =>
+        mutate(lines => {
+          const set_ = new Set(ids)
+          for (let i = lines.length - 1; i >= 0; i--) {
+            if (set_.has(lines[i].id)) lines.splice(i, 1)
+          }
+        }),
+
+      duplicateLines: (ids, durationMs) => {
+        const created: string[] = []
+        mutate(lines => {
+          const set_ = new Set(ids)
+          const copies = lines.filter(l => set_.has(l.id))
+          let insertAt = lines.length
+          for (const line of copies) {
+            const copy: Line = {
+              id: uid('l'),
+              text: line.text,
+              startMs: line.startMs,
+              endMs: line.endMs,
+              words: line.words.map(w => ({
+                id: uid('w'),
+                word: w.word,
+                startMs: w.startMs,
+                endMs: w.endMs,
+                letters: w.letters
+                  ? w.letters.map(l => ({
+                      ch: l.ch,
+                      ms: l.ms,
+                      endMs: l.endMs ?? null
+                    }))
+                  : undefined
+              }))
+            }
+            const shift = 250
+            if (copy.startMs !== null) {
+              const prevStart = copy.startMs
+              const range = moveRange(
+                prevStart,
+                copy.endMs ?? prevStart + 1000,
+                shift,
+                durationMs
+              )
+              if (range.startMs !== null && range.startMs !== prevStart) {
+                shiftLineWords(copy, range.startMs - prevStart)
+              }
+              copy.startMs = range.startMs
+              copy.endMs = range.endMs
+            }
+            created.push(copy.id)
+            lines.splice(insertAt, 0, copy)
+            insertAt++
+          }
+        })
+        return created
+      },
+
+      insertLineAfter: id => {
+        const line = findLine(get().project.lines, id)
+        if (!line) return null
+        const start =
+          line.endMs ?? (line.startMs !== null ? line.startMs + 1000 : null)
+        const newLine: Line = {
+          id: uid('l'),
+          text: '',
+          startMs: start,
+          endMs: start !== null ? start + 1000 : null,
+          words: []
+        }
+        mutate(lines => {
+          const i = lines.findIndex(l => l.id === id)
+          lines.splice(i + 1, 0, newLine)
+        })
+        return newLine.id
+      },
+
+      addLine: startMs => {
+        const line: Line = {
+          id: uid('l'),
+          text: '',
+          startMs,
+          endMs: startMs !== null ? startMs + 1000 : null,
+          words: []
+        }
+        mutate(lines => {
+          lines.push(line)
+        })
+        return line.id
+      },
+
+      splitAt: ms => {
+        const lines = get().project.lines
+        const target = lines.find(
+          l =>
+            l.startMs !== null &&
+            ms > l.startMs &&
+            ms < (l.endMs ?? l.startMs + 2000)
+        )
+        if (!target) return null
+        const res = splitLineAt(target, ms)
+        if (!res) return null
+        mutate(current => {
+          const i = current.findIndex(l => l.id === target.id)
+          if (i < 0) return
+          current.splice(i, 1, res.left, res.right)
+        })
+        return res.right.id
+      },
+
+      undo: () => {
+        const { history, project } = get()
+        if (!history.past.length) return
+        const prev = history.past[history.past.length - 1]
+        const current = structuredClone(project.lines)
+        set(s => {
+          s.project.lines = prev
+          s.history.past.pop()
+          s.history.future.push(current)
+          s.dirty = true
+          s.project.meta.updatedAt = now()
+        })
+      },
+
+      redo: () => {
+        const { history, project } = get()
+        if (!history.future.length) return
+        const next = history.future[history.future.length - 1]
+        const current = structuredClone(project.lines)
+        set(s => {
+          s.project.lines = next
+          s.history.future.pop()
+          s.history.past.push(current)
+          s.dirty = true
+          s.project.meta.updatedAt = now()
+        })
+      },
+
+      beginGesture: () => {
+        if (get().gestureBase) return
+        const base = structuredClone(get().project.lines)
+        set(s => {
+          s.gestureBase = base
+        })
+      },
+
+      endGesture: () => {
+        const base = get().gestureBase
+        if (!base) return
+        const changed = JSON.stringify(base) !== JSON.stringify(get().project.lines)
+        set(s => {
+          s.gestureBase = null
+          if (changed) {
+            s.history.past.push(base)
+            if (s.history.past.length > MAX_HISTORY) s.history.past.shift()
+            s.history.future = []
+            s.dirty = true
+          }
+        })
+      },
+
+      markSaved: path =>
+        set(s => {
+          s.filePath = path
+          s.dirty = false
+        }),
+
+      setDirty: dirty =>
+        set(s => {
+          s.dirty = dirty
+        })
+    }
+  })
+)
