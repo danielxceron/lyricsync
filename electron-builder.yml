@@ -1,6 +1,6 @@
 appId: com.lyricsync.desktop
 productName: LyricSync
-copyright: Copyright © 2026 LyricSync
+copyright: Copyright © 2026 Daniel Cerón Claros
 directories:
   buildResources: build
   output: release

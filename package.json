@@ -2,11 +2,40 @@
   "name": "lyricsync-desktop",
   "productName": "LyricSync",
   "version": "11.0.0",
-  "description": "Editor profesional de sincronizacion de letras con linea de tiempo",
-  "author": "LyricSync",
+  "description": "Editor de escritorio para sincronizar letras con audio: karaoke por línea, palabra y letra, con timeline multipista.",
+  "author": {
+    "name": "Daniel Cerón Claros",
+    "email": "danielxceron@gmail.com"
+  },
   "license": "MIT",
   "private": true,
   "main": "./out/main/index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danielxceron/lyricsync.git"
+  },
+  "homepage": "https://github.com/danielxceron/lyricsync#readme",
+  "bugs": {
+    "url": "https://github.com/danielxceron/lyricsync/issues"
+  },
+  "keywords": [
+    "lyrics",
+    "karaoke",
+    "synchronization",
+    "subtitles",
+    "srt",
+    "lrc",
+    "vtt",
+    "ass",
+    "timeline",
+    "audio",
+    "electron",
+    "react",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
