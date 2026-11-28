@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import type { PresenterFrame, PresenterTheme } from '../../shared/types'
 import { msToShort } from '../../core/timestamps'
 import { api } from './lib/api'
@@ -20,6 +21,22 @@ export function Presenter(): ReactElement {
       offFrame()
       offTheme()
     }
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'F11') {
+        e.preventDefault()
+        void api.presenter.toggleFullscreen()
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        void api.presenter.close()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   const globalProgress =
@@ -78,4 +95,9 @@ export function Presenter(): ReactElement {
       </div>
     </div>
   )
+}
+
+const container = document.getElementById('root')
+if (container) {
+  createRoot(container).render(<Presenter />)
 }

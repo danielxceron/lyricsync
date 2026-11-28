@@ -8,6 +8,24 @@ acento azul `#0d99ff`) y la línea de tiempo sigue el modelo de edición de víd
 pistas de audio, líneas, palabras y letras, selección múltiple, *ripple*, marcadores
 y atajos tipo Premiere.
 
+## Organización de la interfaz
+
+- **Inspector contextual**: muestra solo la línea seleccionada (texto, tiempos,
+  duración y acciones). Sin selección, resume el proyecto y ofrece accesos directos a
+  los modales. Ya no tiene pestañas.
+- **Vista previa 16:9**: el marco del karaoke mantiene una relación de aspecto exacta
+  de 16:9 y se centra en el panel. Doble clic abre la presentación.
+- **Ajustes** (`Ctrl+,` o el engranaje): modal con secciones a la izquierda
+  (Sincronización, Reproducción y latencia, Apariencia, Pistas, Avanzado). Los
+  cambios se aplican en vivo; `Cerrar` los conserva y `Restablecer` vuelve a los
+  valores por defecto.
+- **Exportar** (`Ctrl+E` o Archivo → Exportar…): modal con los siete formatos a la
+  izquierda y opciones, vista previa y acciones a la derecha.
+- **Propiedades del proyecto** (Archivo → Propiedades del proyecto…): datos
+  generales, resumen/estadísticas y mantenimiento.
+- **Importar letra** (Archivo → Importar letra…): pestañas para pegar texto o abrir
+  un archivo.
+
 ## Ripple
 
 Con **Ripple** activo (`R` o el botón de la barra), arrastrar un bloque de líneas
@@ -173,22 +191,25 @@ La compatibilidad con el plugin web se mantiene a través de `PLUGIN-SPEC.md`.
 | `Ctrl+Shift+O`       | Abrir audio                              |
 | `Ctrl+S`             | Guardar                                  |
 | `Ctrl+Shift+S`       | Guardar como                             |
-| `Ctrl+E`             | Exportar SRT rápido                      |
+| `Ctrl+E`             | Abrir el modal de exportación            |
+| `Ctrl+,`             | Abrir Ajustes                            |
 | `F5`                 | Abrir / cerrar ventana de presentación   |
 | `F11`                | Pantalla completa del presentador        |
 | `F12`                | DevTools                                 |
 
 ## Presentación
 
-`F5` abre una segunda `BrowserWindow` sin bordes con el karaoke a pantalla completa.
+`F5` abre una segunda `BrowserWindow` de 16:9 (1280×720 de contenido) con el karaoke.
 El renderer principal empuja *frames* (~20 fps) por IPC con la línea activa, el
 progreso de palabra/letra y el tema; el presentador solo dibuja. Se puede mover a un
-segundo monitor y alternar pantalla completa con `F11`.
+segundo monitor y alternar pantalla completa con `F11`; `Esc` cierra la ventana de
+presentación. Los atajos `F5`, `F11`, `Ctrl+,` y `F12` funcionan aunque el foco esté
+en un campo de texto.
 
 ## Calibración de latencia
 
-En *Inspector → Opciones* o desde el diálogo de calibración, LyricSync emite una
-secuencia de clics a 96 BPM y mide el desfase medio al marcar. El valor resultante
+En *Ajustes → Reproducción y latencia → Calibrar*, LyricSync emite una secuencia de
+clics a 96 BPM y mide el desfase medio al marcar. El valor resultante
 (`reactionOffset`) se resta automáticamente al capturar el playhead, compensando la
 latencia humana al pulsar.
 

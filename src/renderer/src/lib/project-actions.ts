@@ -134,36 +134,37 @@ export function newProject(): void {
   useUiStore.getState().toast('Proyecto nuevo')
 }
 
-export function applyImportedLines(lines: Line[], source: string): void {
+export function applyImportedLines(lines: Line[], source: string): boolean {
   if (!lines.length) {
     useUiStore.getState().toast('No se encontraron lineas validas', 'error')
-    return
+    return false
   }
   useProjectStore.getState().importLines(lines)
   useUiStore.getState().clearSelection()
   useUiStore.getState().setActiveLine(null)
   useUiStore.getState().toast(lines.length + ' lineas importadas (' + source + ')', 'success')
+  return true
 }
 
-export function importPlainText(text: string): void {
+export function importPlainText(text: string): boolean {
   const lines = linesFromPlainText(text)
-  applyImportedLines(lines, 'texto')
+  return applyImportedLines(lines, 'texto')
 }
 
-export async function importLyricsDialog(): Promise<void> {
+export async function importLyricsDialog(): Promise<boolean> {
   const res = await api.dialog.openLyrics()
-  if (!res) return
+  if (!res) return false
   const ext = (res.name.split('.').pop() || '').toLowerCase()
   const fmt = ext === 'txt' ? 'txt' : ext
   if (fmt === 'txt') {
-    applyImportedLines(linesFromPlainText(res.content), 'txt')
-    return
+    return applyImportedLines(linesFromPlainText(res.content), 'txt')
   }
   try {
     const lines = parseImported(fmt, res.content, useProjectStore.getState().project.opts.defaultDuration)
-    applyImportedLines(lines, '.' + fmt)
+    return applyImportedLines(lines, '.' + fmt)
   } catch {
     useUiStore.getState().toast('Archivo invalido: .' + fmt, 'error')
+    return false
   }
 }
 
@@ -171,11 +172,11 @@ export async function exportLyrics(
   format: ExportFormat,
   onlySynced: boolean,
   includeWords: boolean
-): Promise<void> {
+): Promise<boolean> {
   const project = useProjectStore.getState().project
   if (!project.lines.length) {
     useUiStore.getState().toast('No hay letra para exportar', 'error')
-    return
+    return false
   }
   const content = generateFile(format, {
     lines: project.lines,
@@ -187,8 +188,9 @@ export async function exportLyrics(
   const ext = EXPORT_EXT[format]
   const defaultName = safeFileName(project.meta.title || project.audio.name || 'lyrics')
   const res = await api.dialog.saveExport({ content, defaultName, ext })
-  if (res.canceled) return
+  if (res.canceled) return false
   useUiStore.getState().toast('Exportado ' + format.toUpperCase(), 'success')
+  return true
 }
 
 export async function copySrt(): Promise<void> {

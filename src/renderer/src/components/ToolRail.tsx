@@ -1,33 +1,26 @@
 import {
-  Headphones,
   Magnet,
   Maximize2,
-  MonitorPlay,
   MousePointer2,
   Redo2,
   Scissors,
-  Settings,
   Undo2,
   ZoomIn,
   ZoomOut
 } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { useProjectStore } from '../store/project'
-import { useUiStore } from '../store/ui'
 import {
   fitTimeline,
   splitAtPlayhead,
   toggleSnap,
   zoomBy
 } from '../lib/commands'
-import { openPresenter } from '../lib/presenter'
 
 export function ToolRail(): ReactElement {
   const snap = useProjectStore(s => s.project.opts.snap)
   const canUndo = useProjectStore(s => s.history.past.length > 0)
   const canRedo = useProjectStore(s => s.history.future.length > 0)
-  const setTab = useUiStore(s => s.setTab)
-  const openDialog = useUiStore(s => s.openDialog)
 
   return (
     <nav className="toolrail">
@@ -84,29 +77,6 @@ export function ToolRail(): ReactElement {
         <Maximize2 size={15} />
       </button>
 
-      <div className="rail-sep" />
-
-      <button
-        className="rail-btn"
-        title="Calibrar latencia"
-        onClick={() => openDialog('calibration')}
-      >
-        <Headphones size={16} />
-      </button>
-      <button
-        className="rail-btn"
-        title="Opciones del proyecto"
-        onClick={() => setTab('options')}
-      >
-        <Settings size={16} />
-      </button>
-      <button
-        className="rail-btn"
-        title="Abrir presentación (F5)"
-        onClick={() => void openPresenter()}
-      >
-        <MonitorPlay size={16} />
-      </button>
     </nav>
   )
 }

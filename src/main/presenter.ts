@@ -29,6 +29,7 @@ export function createPresenterManager(): PresenterManager {
     win = new BrowserWindow({
       width: 1280,
       height: 720,
+      useContentSize: true,
       minWidth: 640,
       minHeight: 360,
       title: 'LyricSync — Presentacion',

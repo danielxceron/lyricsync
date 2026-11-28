@@ -3,7 +3,6 @@ import {
   Languages,
   ListMusic,
   Magnet,
-  MonitorPlay,
   MoveHorizontal,
   Pause,
   Play,
@@ -30,7 +29,6 @@ import {
   transportPlayPause,
   transportStop
 } from '../lib/commands'
-import { openPresenter } from '../lib/presenter'
 
 const MODES: { id: Mode; label: string; icon: ReactNode }[] = [
   { id: 'line', label: 'Línea', icon: <Type size={13} /> },
@@ -176,14 +174,6 @@ export function Toolbar(): ReactElement {
         >
           <MoveHorizontal size={13} />
           Ripple
-        </button>
-        <button
-          className="tl-toggle"
-          onClick={() => void openPresenter()}
-          title="Abrir presentación (F5)"
-        >
-          <MonitorPlay size={13} />
-          Presentar
         </button>
       </div>
     </div>

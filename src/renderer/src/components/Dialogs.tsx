@@ -1,14 +1,11 @@
-import * as Dialog from '@radix-ui/react-dialog'
 import {
   AlertTriangle,
-  Check,
   Clock,
   Headphones,
   Info,
   Keyboard,
   Music,
-  RotateCcw,
-  X
+  RotateCcw
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
@@ -21,53 +18,15 @@ import { useUiStore } from '../store/ui'
 import { api } from '../lib/api'
 import { applyRecovery } from '../lib/project-actions'
 import { toast } from '../lib/commands'
-
-function Shell({
-  name,
-  title,
-  subtitle,
-  icon,
-  wide,
-  children,
-  footer
-}: {
-  name: 'onboarding' | 'shortcuts' | 'about' | 'recovery' | 'calibration'
-  title: string
-  subtitle?: string
-  icon?: ReactElement
-  wide?: boolean
-  children: ReactElement | ReactElement[]
-  footer?: ReactElement
-}): ReactElement {
-  const open = useUiStore(s => s.dialogs[name])
-  const close = (): void => useUiStore.getState().closeDialog(name)
-  return (
-    <Dialog.Root open={open} onOpenChange={v => (v ? null : close())}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content
-          className={`dialog-content ${wide ? 'wide' : ''}`}
-          aria-describedby={undefined}
-        >
-          <Dialog.Title className="dialog-title">
-            {icon}
-            {title}
-          </Dialog.Title>
-          {subtitle ? <div className="dialog-sub">{subtitle}</div> : null}
-          <Dialog.Close className="dialog-close" aria-label="Cerrar">
-            <X size={14} />
-          </Dialog.Close>
-          {children}
-          {footer ? <div className="dialog-footer">{footer}</div> : null}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  )
-}
+import { ModalShell } from './dialogs/ModalShell'
+import { SettingsDialog } from './dialogs/SettingsDialog'
+import { ExportDialog } from './dialogs/ExportDialog'
+import { ProjectDialog } from './dialogs/ProjectDialog'
+import { ImportLyricsDialog } from './dialogs/ImportLyricsDialog'
 
 function OnboardingDialog(): ReactElement {
   return (
-    <Shell
+    <ModalShell
       name="onboarding"
       title="Bienvenido a LyricSync"
       subtitle="Un flujo rápido para sincronizar tu primera canción."
@@ -114,7 +73,7 @@ function OnboardingDialog(): ReactElement {
           </div>
         </div>
       </div>
-    </Shell>
+    </ModalShell>
   )
 }
 
@@ -150,19 +109,20 @@ function ShortcutsDialog(): ReactElement {
     { label: 'Ajustar', keys: ['F'] },
     { label: 'Guardar', keys: ['Ctrl', 'S'] },
     { label: 'Abrir proyecto', keys: ['Ctrl', 'O'] },
-    { label: 'Exportar SRT', keys: ['Ctrl', 'E'] },
+    { label: 'Exportar…', keys: ['Ctrl', 'E'] },
+    { label: 'Ajustes', keys: ['Ctrl', ','] },
     { label: 'Presentar', keys: ['F5'] },
     { label: 'Pantalla completa', keys: ['F11'] },
     { label: 'Ayuda', keys: ['?'] }
   ]
 
   return (
-    <Shell
+    <ModalShell
       name="shortcuts"
       title="Atajos de teclado"
       subtitle="Inspirados en editores de vídeo profesionales."
       icon={<Keyboard size={16} color="var(--accent)" />}
-      wide
+      size="wide"
     >
       <div className="shortcut-grid">
         {rows.map((r, i) =>
@@ -182,7 +142,7 @@ function ShortcutsDialog(): ReactElement {
           )
         )}
       </div>
-    </Shell>
+    </ModalShell>
   )
 }
 
@@ -195,7 +155,7 @@ function AboutDialog(): ReactElement {
       .catch(() => setInfo(null))
   }, [])
   return (
-    <Shell
+    <ModalShell
       name="about"
       title="LyricSync"
       subtitle="Editor de sincronización de letras con línea de tiempo."
@@ -227,14 +187,14 @@ function AboutDialog(): ReactElement {
         Los proyectos se guardan en JSON legible. La exportación mantiene el
         contrato del plugin para karaoke y reproductores.
       </div>
-    </Shell>
+    </ModalShell>
   )
 }
 
 function RecoveryDialog(): ReactElement {
   const project = useUiStore(s => s.recoveryProject)
   return (
-    <Shell
+    <ModalShell
       name="recovery"
       title="Sesión sin guardar"
       subtitle="Encontramos trabajo de una sesión anterior que no se guardó. ¿Quieres recuperarlo?"
@@ -284,7 +244,7 @@ function RecoveryDialog(): ReactElement {
           </span>
         </div>
       </div>
-    </Shell>
+    </ModalShell>
   )
 }
 
@@ -404,7 +364,7 @@ function CalibrationDialog(): ReactElement {
   }, [])
 
   return (
-    <Shell
+    <ModalShell
       name="calibration"
       title="Calibrar latencia"
       subtitle="Pulsa Espacio (o toca el círculo) justo con cada beep. Usaremos la mediana de tus pulsaciones."
@@ -446,7 +406,7 @@ function CalibrationDialog(): ReactElement {
         Se aplicará a la captura de tiempos (Enter) y a la sincronización de
         palabras y letras.
       </div>
-    </Shell>
+    </ModalShell>
   )
 }
 
@@ -458,8 +418,10 @@ export function Dialogs(): ReactElement {
       <AboutDialog />
       <RecoveryDialog />
       <CalibrationDialog />
+      <SettingsDialog />
+      <ExportDialog />
+      <ProjectDialog />
+      <ImportLyricsDialog />
     </>
   )
 }
-
-export { Check }

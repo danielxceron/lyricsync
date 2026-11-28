@@ -16,7 +16,6 @@ import { useProjectStore } from '../store/project'
 import { useTransportStore } from '../store/transport'
 import { useUiStore } from '../store/ui'
 import { captureMs } from '../lib/audio-actions'
-import { importLyricsDialog } from '../lib/project-actions'
 import { toast } from '../lib/commands'
 
 function lettersOf(line: Line, wordId: string): { ch: string; ms: number | null }[] {
@@ -179,7 +178,7 @@ export function LyricsPanel(): ReactElement {
           </button>
           <button
             className="btn small"
-            onClick={() => void importLyricsDialog()}
+            onClick={() => useUiStore.getState().openDialog('importLyrics')}
             title="Importar letra (SRT, LRC, VTT, JSON, TXT)"
           >
             <Upload size={11} />
@@ -201,7 +200,7 @@ export function LyricsPanel(): ReactElement {
             </div>
             <button
               className="btn primary"
-              onClick={() => void importLyricsDialog()}
+              onClick={() => useUiStore.getState().openDialog('importLyrics')}
             >
               <Upload size={12} />
               Importar letra

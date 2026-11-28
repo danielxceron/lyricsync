@@ -2,8 +2,17 @@ import { create } from 'zustand'
 import type { Mode, Project, RecentEntry } from '../../../shared/types'
 import { uid } from '../../../core/id'
 
-export type InspectorTab = 'clip' | 'lyrics' | 'export' | 'options'
-export type DialogName = 'onboarding' | 'shortcuts' | 'about' | 'recovery' | 'calibration'
+export type SettingsSection = 'sync' | 'latency' | 'appearance' | 'tracks' | 'advanced'
+export type DialogName =
+  | 'onboarding'
+  | 'shortcuts'
+  | 'about'
+  | 'recovery'
+  | 'calibration'
+  | 'settings'
+  | 'export'
+  | 'project'
+  | 'importLyrics'
 export type ToastKind = 'info' | 'success' | 'error'
 
 export interface Toast {
@@ -22,7 +31,7 @@ export interface UiStore {
   selection: string[]
   selectedWord: WordSelection | null
   activeLineId: string | null
-  tab: InspectorTab
+  settingsSection: SettingsSection
   mode: Mode
   resyncMode: boolean
   ripple: boolean
@@ -42,7 +51,8 @@ export interface UiStore {
   clearSelection: () => void
   selectWord: (lineId: string, wordId: string, letterIndex?: number) => void
   setActiveLine: (id: string | null) => void
-  setTab: (tab: InspectorTab) => void
+  openSettings: (section?: SettingsSection) => void
+  setSettingsSection: (section: SettingsSection) => void
   setMode: (mode: Mode) => void
   setResyncMode: (on: boolean) => void
   setRipple: (on: boolean) => void
@@ -63,7 +73,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   selection: [],
   selectedWord: null,
   activeLineId: null,
-  tab: 'clip',
+  settingsSection: 'sync',
   mode: 'line',
   resyncMode: false,
   ripple: false,
@@ -75,7 +85,11 @@ export const useUiStore = create<UiStore>()((set, get) => ({
     shortcuts: false,
     about: false,
     recovery: false,
-    calibration: false
+    calibration: false,
+    settings: false,
+    export: false,
+    project: false,
+    importLyrics: false
   },
   recoveryProject: null,
   recent: [],
@@ -111,7 +125,12 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   selectWord: (lineId, wordId, letterIndex) =>
     set({ selection: [lineId], selectedWord: { lineId, wordId, letterIndex } }),
   setActiveLine: id => set({ activeLineId: id }),
-  setTab: tab => set({ tab }),
+  openSettings: section =>
+    set(state => ({
+      settingsSection: section ?? state.settingsSection,
+      dialogs: { ...state.dialogs, settings: true }
+    })),
+  setSettingsSection: settingsSection => set({ settingsSection }),
   setMode: mode => set({ mode, resyncMode: false }),
   setResyncMode: resyncMode => set({ resyncMode }),
   setRipple: ripple => set({ ripple }),

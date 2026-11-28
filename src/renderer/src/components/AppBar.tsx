@@ -11,7 +11,6 @@ import {
   openPresenter,
   togglePresenterFullscreen
 } from '../lib/presenter'
-import { importLyricsDialog, exportLyrics } from '../lib/project-actions'
 
 interface ItemProps {
   children: ReactNode
@@ -121,9 +120,13 @@ export function AppBar(): ReactElement {
           Guardar como…
         </Item>
         <DropdownMenu.Separator className="menu-sep" />
-        <Item onSelect={() => void importLyricsDialog()}>Importar letra…</Item>
-        <Item shortcut="Ctrl+E" onSelect={() => void exportLyrics('srt', false, true)}>
-          Exportar SRT…
+        <Item onSelect={() => ui.openDialog('importLyrics')}>Importar letra…</Item>
+        <Item shortcut="Ctrl+E" onSelect={() => ui.openDialog('export')}>
+          Exportar…
+        </Item>
+        <DropdownMenu.Separator className="menu-sep" />
+        <Item onSelect={() => ui.openDialog('project')}>
+          Propiedades del proyecto…
         </Item>
         <DropdownMenu.Separator className="menu-sep" />
         <Item onSelect={() => window.close()}>Salir</Item>
@@ -152,6 +155,10 @@ export function AppBar(): ReactElement {
         </Item>
         <Item onSelect={() => handleMenuCommand('clear-sync')}>
           Borrar sincronización
+        </Item>
+        <DropdownMenu.Separator className="menu-sep" />
+        <Item shortcut="Ctrl+," onSelect={() => ui.openSettings()}>
+          Ajustes…
         </Item>
       </Menu>
 
@@ -188,6 +195,13 @@ export function AppBar(): ReactElement {
           onSelect={() => handleMenuCommand('toggle-snap')}
         >
           Imán / snap
+        </Item>
+        <Item
+          checked={ui.ripple}
+          shortcut="R"
+          onSelect={() => ui.setRipple(!ui.ripple)}
+        >
+          Ripple
         </Item>
       </Menu>
 
@@ -252,6 +266,16 @@ export function AppBar(): ReactElement {
           {ui.presenterOpen ? 'Cerrar presentación' : 'Abrir presentación'}
         </Item>
         <Item
+          onSelect={() => {
+            void (async () => {
+              if (!useUiStore.getState().presenterOpen) await openPresenter()
+              await togglePresenterFullscreen()
+            })()
+          }}
+        >
+          Presentar en pantalla completa
+        </Item>
+        <Item
           shortcut="F11"
           onSelect={() => void togglePresenterFullscreen()}
           disabled={!ui.presenterOpen}
@@ -259,8 +283,8 @@ export function AppBar(): ReactElement {
           Pantalla completa
         </Item>
         <DropdownMenu.Separator className="menu-sep" />
-        <Item onSelect={() => useUiStore.getState().setTab('options')}>
-          Fondo y tema…
+        <Item onSelect={() => ui.openSettings('appearance')}>
+          Apariencia del karaoke…
         </Item>
       </Menu>
 
@@ -312,8 +336,8 @@ export function AppBar(): ReactElement {
         </button>
         <button
           className="icon-btn"
-          title="Opciones"
-          onClick={() => ui.setTab('options')}
+          title="Ajustes (Ctrl+,)"
+          onClick={() => ui.openSettings()}
         >
           <Settings size={15} />
         </button>

@@ -34,6 +34,7 @@ export interface ProjectStore {
   setAudio: (audio: AudioInfo) => void
   setMeta: (patch: Partial<ProjectMeta>) => void
   setOpt: <K extends keyof Opts>(key: K, value: Opts[K]) => void
+  resetOpts: () => void
   setView: (patch: Partial<TimelineView>) => void
   toggleTrack: (id: TrackId) => void
 
@@ -229,6 +230,13 @@ export const useProjectStore = create<ProjectStore>()(
       setOpt: (key, value) =>
         set(s => {
           s.project.opts[key] = value as never
+          s.dirty = true
+          s.project.meta.updatedAt = now()
+        }),
+
+      resetOpts: () =>
+        set(s => {
+          s.project.opts = { ...DEFAULT_OPTS }
           s.dirty = true
           s.project.meta.updatedAt = now()
         }),

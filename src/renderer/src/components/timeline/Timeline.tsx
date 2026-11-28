@@ -571,7 +571,6 @@ export function Timeline(): ReactElement {
     const ui = useUiStore.getState()
     ui.selectLine(id)
     ui.setActiveLine(id)
-    ui.setTab('clip')
     toast('Línea añadida en ' + msToDisplay(ms))
   }
 
@@ -596,7 +595,7 @@ export function Timeline(): ReactElement {
             onDoubleClick={e => {
               e.stopPropagation()
               seekTo(Math.max(0, start + opts.globalOffset))
-              useUiStore.getState().setTab('clip')
+              useUiStore.getState().selectLine(line.id)
             }}
             title={line.text || '(línea vacía)'}
           >

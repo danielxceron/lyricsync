@@ -23,7 +23,7 @@ import {
   toggleSnap,
   zoomBy
 } from '../lib/commands'
-import { exportLyrics, newProject, openProject, saveProject } from '../lib/project-actions'
+import { newProject, openProject, saveProject } from '../lib/project-actions'
 import { useProjectStore } from '../store/project'
 import { useTransportStore } from '../store/transport'
 import { useUiStore } from '../store/ui'
@@ -31,17 +31,12 @@ import { useUiStore } from '../store/ui'
 export function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      const target = e.target as HTMLElement | null
-      const tag = target?.tagName?.toLowerCase()
-      if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return
-
       const ui = useUiStore.getState()
-      if (ui.calibrating) return
-      if (Object.values(ui.dialogs).some(Boolean)) return
-
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
 
+      // Atajos globales: funcionan aunque el foco este en un campo de texto
+      // o haya un modal abierto.
       if (e.key === 'F12' || (mod && e.shiftKey && key === 'i')) {
         e.preventDefault()
         api.app.toggleDevTools()
@@ -50,7 +45,7 @@ export function useShortcuts(): void {
 
       if (e.key === 'F5') {
         e.preventDefault()
-        if (useUiStore.getState().presenterOpen) closePresenter()
+        if (ui.presenterOpen) closePresenter()
         else void openPresenter()
         return
       }
@@ -60,6 +55,19 @@ export function useShortcuts(): void {
         void togglePresenterFullscreen()
         return
       }
+
+      if (mod && key === ',') {
+        e.preventDefault()
+        ui.openSettings()
+        return
+      }
+
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName?.toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return
+
+      if (ui.calibrating) return
+      if (Object.values(ui.dialogs).some(Boolean)) return
 
       if (mod && key === 's') {
         e.preventDefault()
@@ -79,7 +87,7 @@ export function useShortcuts(): void {
       }
       if (mod && key === 'e') {
         e.preventDefault()
-        exportLyrics('srt', false, true)
+        useUiStore.getState().openDialog('export')
         return
       }
       if (mod && key === 'a') {

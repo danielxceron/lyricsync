@@ -1,12 +1,11 @@
-import { Image, Maximize2, MonitorPlay, Music, Radio } from 'lucide-react'
+import { Music, Radio } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { msToDisplay } from '../../../core/timestamps'
 import { syncedCount } from '../../../core/karaoke'
 import { useProjectStore } from '../store/project'
 import { useTransportStore } from '../store/transport'
 import { useUiStore } from '../store/ui'
-import { buildFrame, openPresenter, togglePresenterFullscreen } from '../lib/presenter'
-import { openAudioDialog } from '../lib/audio-actions'
+import { buildFrame, openPresenter } from '../lib/presenter'
 import { KaraokeLine } from './KaraokeLine'
 
 export function PreviewPanel(): ReactElement {
@@ -26,15 +25,7 @@ export function PreviewPanel(): ReactElement {
         <span className="count">
           {synced}/{project.lines.length} sincronizadas
         </span>
-        <div className="head-actions">
-          <button
-            className="btn small"
-            onClick={() => useUiStore.getState().setTab('options')}
-          >
-            <Image size={11} />
-            Fondo
-          </button>
-        </div>
+        <span className="ratio-badge">16:9</span>
       </div>
       <div className="preview-body">
         <div
@@ -86,37 +77,16 @@ export function PreviewPanel(): ReactElement {
             />
           </div>
         </div>
-
-        <div className="preview-side">
-          <button
-            className="btn primary"
-            onClick={() => void openPresenter()}
-          >
-            <MonitorPlay size={13} />
-            Presentar
-          </button>
-          <button
-            className="btn"
-            onClick={() => void togglePresenterFullscreen()}
-            disabled={!presenterOpen}
-          >
-            <Maximize2 size={12} />
-            Pantalla completa
-          </button>
-          <button className="btn" onClick={() => void openAudioDialog()}>
-            <Music size={12} />
-            Cargar audio
-          </button>
-          <div className="pmeta">
-            <span>
-              <b className="truncate">{audioName || 'Sin audio'}</b>
-            </span>
-            <span className="mono">{msToDisplay(currentMs)}</span>
-            <span className="mono">
-              {frame.idx >= 0 ? `Línea ${frame.idx + 1}` : '—'}
-            </span>
-          </div>
-        </div>
+      </div>
+      <div className="preview-meta">
+        <span className="pm-audio">
+          <Music size={10} />
+          <b className="truncate">{audioName || 'Sin audio'}</b>
+        </span>
+        <span className="mono">{msToDisplay(currentMs)}</span>
+        <span className="mono">
+          {frame.idx >= 0 ? `Línea ${frame.idx + 1}` : '—'}
+        </span>
       </div>
     </section>
   )
