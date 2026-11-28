@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { beforeEach, test } from 'vitest'
 import { createEmptyProject } from '../../../shared/types'
 import type { Line, Project } from '../../../shared/types'
-import { useProjectStore } from './project'
+import { useProjectStore, normalizeProject } from './project'
 
 function makeLine(over: Partial<Line> = {}): Line {
   return {
@@ -150,4 +150,84 @@ test('undo revierte el desplazamiento con palabras', () => {
   const line = useProjectStore.getState().project.lines[0]
   assert.equal(line.startMs, 1000)
   assert.equal(line.words[0].startMs, 1000)
+})
+
+test('duplicar inserta la copia en su posicion temporal', () => {
+  seed([
+    makeLine({ id: 'l1', startMs: 1000, endMs: 3000 }),
+    makeLine({ id: 'l2', startMs: 5000, endMs: 7000 })
+  ])
+  const store = useProjectStore.getState()
+  const created = store.duplicateLines(['l1'], 60000)
+  const lines = useProjectStore.getState().project.lines
+
+  assert.equal(lines.length, 3)
+  assert.deepEqual(
+    lines.map(l => l.id),
+    ['l1', created[0], 'l2']
+  )
+  assert.equal(lines[1].startMs, 1250)
+})
+
+test('mover una linea la reordena en la lista', () => {
+  seed([
+    makeLine({ id: 'l1', startMs: 1000, endMs: 3000 }),
+    makeLine({ id: 'l2', startMs: 5000, endMs: 7000 })
+  ])
+  const store = useProjectStore.getState()
+  store.setLineTimes('l2', 500, 2500)
+
+  assert.deepEqual(
+    useProjectStore.getState().project.lines.map(l => l.id),
+    ['l2', 'l1']
+  )
+})
+
+test('arrastrar una linea en el timeline la reordena en la lista', () => {
+  seed([
+    makeLine({ id: 'l1', startMs: 1000, endMs: 3000 }),
+    makeLine({ id: 'l2', startMs: 5000, endMs: 7000 })
+  ])
+  const store = useProjectStore.getState()
+  store.beginGesture()
+  store.setLineTimesMany([{ id: 'l2', startMs: 200, endMs: 2200 }], true)
+  store.endGesture()
+
+  assert.deepEqual(
+    useProjectStore.getState().project.lines.map(l => l.id),
+    ['l2', 'l1']
+  )
+})
+
+test('las lineas sin sync quedan al final conservando su orden', () => {
+  const unsynced = { ...makeLine({ id: 'c' }), startMs: null, endMs: null }
+  seed([
+    makeLine({ id: 'a', startMs: 2000, endMs: 3000 }),
+    makeLine({ id: 'b', startMs: 1000, endMs: 2000 }),
+    unsynced
+  ])
+  const store = useProjectStore.getState()
+  store.clearSync(['a'])
+
+  assert.deepEqual(
+    useProjectStore.getState().project.lines.map(l => l.id),
+    ['b', 'a', 'c']
+  )
+})
+
+test('normalizeProject ordena las lineas por tiempo', () => {
+  const unsynced = { ...makeLine({ id: 'none' }), startMs: null, endMs: null }
+  const project = normalizeProject({
+    ...createEmptyProject(),
+    lines: [
+      makeLine({ id: 'late', startMs: 9000, endMs: 9500 }),
+      makeLine({ id: 'early', startMs: 1000, endMs: 1500 }),
+      unsynced
+    ]
+  })
+
+  assert.deepEqual(
+    project.lines.map(l => l.id),
+    ['early', 'late', 'none']
+  )
 })

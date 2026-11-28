@@ -15,6 +15,9 @@ y atajos tipo Premiere.
   los modales. Ya no tiene pestañas.
 - **Vista previa 16:9**: el marco del karaoke mantiene una relación de aspecto exacta
   de 16:9 y se centra en el panel. Doble clic abre la presentación.
+- **Centro en dos columnas**: la vista previa queda a la izquierda y la lista de letra
+  a la derecha, cada una con su propia altura completa. El reparto se adapta al ancho
+  de la ventana y la letra se reordena siempre según su posición en el timeline.
 - **Volumen del audio**: control en la barra de transporte (altavoz + slider). `M`
   silencia o restaura; el nivel y el silencio se recuerdan entre sesiones como
   preferencia local, no se guardan dentro del `.lsproj`.

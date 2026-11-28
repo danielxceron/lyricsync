@@ -112,8 +112,24 @@ function normalizeLine(line: Partial<Line>): Line {
   }
 }
 
+/**
+ * Ordena las lineas por tiempo de inicio. Las que aun no tienen sync se
+ * mantienen al final respetando su orden relativo. El orden es estable, asi
+ * que las lineas que comparten tiempo no saltan entre si.
+ */
+export function sortLinesByTime(lines: Line[]): void {
+  lines.sort((a, b) => {
+    if (a.startMs === null && b.startMs === null) return 0
+    if (a.startMs === null) return 1
+    if (b.startMs === null) return -1
+    return a.startMs - b.startMs
+  })
+}
+
 export function normalizeProject(input: Partial<Project>): Project {
   const base = createEmptyProject()
+  const lines = Array.isArray(input.lines) ? input.lines.map(normalizeLine) : []
+  sortLinesByTime(lines)
   return {
     format: 'lyricsync-project',
     version: 1,
@@ -122,7 +138,7 @@ export function normalizeProject(input: Partial<Project>): Project {
       name: String(input.audio?.name ?? ''),
       durationMs: Number(input.audio?.durationMs ?? 0)
     },
-    lines: Array.isArray(input.lines) ? input.lines.map(normalizeLine) : [],
+    lines,
     opts: { ...DEFAULT_OPTS, ...(input.opts ?? {}) },
     view: {
       ...DEFAULT_VIEW,
@@ -172,6 +188,9 @@ export const useProjectStore = create<ProjectStore>()(
       const before = recordHistory ? structuredClone(get().project.lines) : null
       set(s => {
         fn(s.project.lines)
+        // El orden del array es la fuente de verdad para la lista de letra y
+        // para los exportadores: se mantiene siempre alineado con el tiempo.
+        sortLinesByTime(s.project.lines)
         s.project.meta.updatedAt = now()
         if (!recordHistory) s.dirty = true
       })
