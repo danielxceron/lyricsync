@@ -1,90 +1,93 @@
-# LyricSync Desktop
+# LyricSync
 
-Editor profesional de sincronización de letras con línea de tiempo, empaquetado como
-aplicación de escritorio con **Electron + React + TypeScript**.
+[![CI](https://github.com/danielxceron/lyricsync/actions/workflows/ci.yml/badge.svg)](https://github.com/danielxceron/lyricsync/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0d99ff.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/danielxceron/lyricsync?color=0d99ff)](https://github.com/danielxceron/lyricsync/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-1e1e1e.svg)](#descarga-e-instalación)
 
-La interfaz está inspirada en las herramientas de creación de Adobe (tema oscuro,
-acento azul `#0d99ff`) y la línea de tiempo sigue el modelo de edición de vídeo:
-pistas de audio, líneas, palabras y letras, selección múltiple, *ripple*, marcadores
-y atajos tipo Premiere.
+**LyricSync** es un editor de escritorio para sincronizar letras con audio. Trabaja
+con una línea de tiempo multipista —audio, líneas, palabras y letras— y genera
+karaoke a nivel de línea, palabra y letra, además de subtítulos en los formatos
+habituales.
 
-## Organización de la interfaz
+> **English summary** — LyricSync is a desktop lyrics-sync editor built with
+> Electron, React and TypeScript. It provides a multi-track timeline (audio, lines,
+> words, letters), line/word/letter karaoke authoring, a 16:9 preview and presenter
+> window, and import/export for LRC, SRT, WebVTT, ASS and a JSON project format.
 
-- **Inspector contextual**: muestra solo la línea seleccionada (texto, tiempos,
-  duración y acciones). Sin selección, resume el proyecto y ofrece accesos directos a
-  los modales. Ya no tiene pestañas.
-- **Vista previa 16:9**: el marco del karaoke mantiene una relación de aspecto exacta
-  de 16:9 y se centra en el panel. Doble clic abre la presentación.
-- **Centro en dos columnas**: la vista previa queda a la izquierda y la lista de letra
-  a la derecha, cada una con su propia altura completa. El reparto se adapta al ancho
-  de la ventana y la letra se reordena siempre según su posición en el timeline.
-- **Volumen del audio**: control en la barra de transporte (altavoz + slider). `M`
-  silencia o restaura; el nivel y el silencio se recuerdan entre sesiones como
-  preferencia local, no se guardan dentro del `.lsproj`.
-- **Ajustes** (`Ctrl+,` o el engranaje): modal con secciones a la izquierda
-  (Sincronización, Reproducción y latencia, Apariencia, Pistas, Avanzado). Los
-  cambios se aplican en vivo; `Cerrar` los conserva y `Restablecer` vuelve a los
-  valores por defecto.
-- **Exportar** (`Ctrl+E` o Archivo → Exportar…): modal con los siete formatos a la
-  izquierda y opciones, vista previa y acciones a la derecha.
-- **Propiedades del proyecto** (Archivo → Propiedades del proyecto…): datos
-  generales, resumen/estadísticas y mantenimiento.
-- **Importar letra** (Archivo → Importar letra…): pestañas para pegar texto o abrir
-  un archivo.
+![Editor de LyricSync](docs/screenshots/editor.png)
 
-## Ripple
+## Características
 
-Con **Ripple** activo (`R` o el botón de la barra), arrastrar un bloque de líneas
-desplaza en bloque todo lo que empieza después de su final, conservando las
-distancias relativas. Al mover una línea también viajan sus palabras y letras, de
-modo que la sincronización fina nunca se desalinea.
+- **Timeline multipista** con pistas de audio, líneas, palabras y letras; zoom,
+  snap, ripple, loop A/B y desplazamiento del playhead.
+- **Sincronización en tres niveles**: marca líneas completas, después palabras y
+  finalmente letras individuales.
+- **Vista previa 16:9** integrada y **ventana de presentación** para un segundo
+  monitor, con pantalla completa.
+- **Inspector contextual** para editar texto, tiempos y duración de la selección.
+- **Panel de letra** siempre ordenado por su posición temporal, con búsqueda y
+  edición en línea.
+- **Seguir cursor y selección**: el timeline acompaña al playhead y a la línea
+  seleccionada, también en pausa.
+- **Copiar y pegar líneas** en el playhead conservando palabras, letras y tiempos.
+- **Calibración de latencia** con clics a 96 BPM para compensar el tiempo de
+  reacción.
+- **Autoguardado** y recuperación de la sesión si la app se cierra sin guardar.
+- **Importación y exportación** de los formatos más usados (ver más abajo).
+- **Tema oscuro** con acento azul, atajos inspirados en editores de vídeo.
 
-## Edición en la línea de tiempo
+### Capturas
 
-- **Líneas**: arrastra el cuerpo para mover el bloque; usa los tiradores de los
-  bordes para ajustar inicio y fin.
-- **Palabras**: el cuerpo mueve el bloque conservando su duración (y desplaza sus
-  letras); los tiradores izquierdo y derecho recortan el inicio y el fin. La
-  palabra queda acotada al rango de su línea.
-- **Letras**: cada marca se coloca y se arrastra de forma independiente.
-- **Seguir cursor y selección**: con el toggle **Seguir** activo (cabecera del
-  timeline o menú Ver), el carril se desplaza para mantener a la vista el playhead y
-  la línea seleccionada. Funciona también en pausa: al hacer clic en una línea de la
-  lista de letra, al saltar con las flechas, `Home`/`End` o «Ir», y al elegir la
-  línea con `↑`/`↓`. Si el punto ya se ve, no mueve el scroll.
-- **Copiar y pegar**: `Ctrl+C` copia las líneas seleccionadas (texto, palabras,
-  letras y tiempos) a un portapapeles interno. `Ctrl+V` las pega como líneas nuevas
-  ancladas al playhead, conservando las distancias relativas del bloque y recortando
-  al final del audio. El menú contextual del clip ofrece «Copiar línea» y el del
-  carril «Pegar aquí», en el punto donde se hizo clic. Pegar es un solo paso de
-  deshacer.
+| Línea de tiempo | Presentación |
+| --- | --- |
+| ![Detalle de la línea de tiempo](docs/screenshots/timeline.png) | ![Modo presentación](docs/screenshots/presenter.png) |
 
----
+## Descarga e instalación
 
-## Requisitos
+Descarga la última versión desde
+[**Releases**](https://github.com/danielxceron/lyricsync/releases):
 
-- **Node.js 20+** (probado con 26)
-- **Windows 10/11 x64** para el empaquetado (`nsis` + `portable`)
+- `LyricSync-11.0.0-x64.exe` — instalador NSIS por usuario; permite elegir la
+  carpeta de instalación.
+- `LyricSync-11.0.0-portable.exe` — ejecutable portable, sin instalación.
+
+Requisitos: **Windows 10/11 x64**.
+
+> Los ejecutables **no están firmados digitalmente**, así que Windows SmartScreen
+> puede mostrar un aviso la primera vez. Usa «Más información → Ejecutar de todas
+> formas» si confías en el binario. Puedes compilarlo tú mismo con las
+> instrucciones de desarrollo.
+
+LyricSync no incluye audio ni letras: abre tus propios archivos. Eres responsable
+de los derechos de las canciones que uses.
+
+## Requisitos de desarrollo
+
+- **Node.js 20 o superior** (probado con Node 26).
+- **Windows 10/11 x64** para generar los instaladores. El código de Electron es
+  multiplataforma, pero el empaquetado configurado es para Windows.
 
 ```bash
 npm install
+npm run dev
 ```
 
 ## Scripts
 
-| Script                 | Descripción                                              |
-| ---------------------- | -------------------------------------------------------- |
-| `npm run dev`          | Arranca la app en modo desarrollo con HMR                |
-| `npm run build`        | Compila `main`, `preload` y `renderer` en `out/`         |
-| `npm run preview`      | Previsualiza la build de producción                      |
-| `npm run typecheck`    | Verifica tipos (`tsc --noEmit`)                          |
-| `npm test`             | Ejecuta la suite de Vitest                               |
-| `npm run package`      | Genera instalador NSIS + portable en `release/`          |
-| `npm run package:dir`  | Genera la app desempaquetada en `release/win-unpacked/`  |
+| Script                | Descripción                                             |
+| --------------------- | ------------------------------------------------------- |
+| `npm run dev`         | Arranca la app en modo desarrollo con HMR               |
+| `npm run build`       | Compila `main`, `preload` y `renderer` en `out/`        |
+| `npm run preview`     | Previsualiza la build de producción                     |
+| `npm run typecheck`   | Verifica tipos (`tsc --noEmit`)                         |
+| `npm test`            | Ejecuta la suite de Vitest                              |
+| `npm run package`     | Genera instalador NSIS + portable en `release/`         |
+| `npm run package:dir` | Genera la app desempaquetada en `release/win-unpacked/` |
 
 ## Arquitectura
 
-```
+```text
 src/
 ├─ main/            # Proceso principal de Electron
 │  ├─ index.ts         # Ventana principal, ciclo de vida, consola en dev
@@ -93,7 +96,7 @@ src/
 │  └─ presenter.ts     # Ventana de presentación (segunda BrowserWindow)
 ├─ preload/
 │  └─ index.ts         # contextBridge (CJS, sandbox)
-├─ shared/          # Contratos compartidos (types.ts, ipc.ts)
+├─ shared/          # Contratos compartidos (types.ts, ipc.ts, api.ts)
 ├─ core/            # Lógica pura, sin Electron ni React (testeable)
 │  ├─ parsers.ts       # LRC, SRT, VTT, ASS, JSON → Line[]
 │  ├─ exporters.ts     # Line[] → SRT/VTT/LRC/ASS/JSON
@@ -110,15 +113,34 @@ src/
 
 ### Decisiones clave
 
-- **Aislamiento**: `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`.
-  El renderer solo habla con el proceso principal a través del preload.
-- **Audio**: se sirve por el protocolo propio `lsmedia://file/?p=<ruta>` con soporte de
-  `Range` para que `HTMLAudioElement` pueda hacer *seek*. El reloj se toma de
-  `audioElement.currentTime`, no de un temporizador propio.
+- **Aislamiento**: `contextIsolation: true`, `sandbox: true`,
+  `nodeIntegration: false`. El renderer solo habla con el proceso principal a
+  través del preload.
+- **Audio**: se sirve por el protocolo propio `lsmedia://file/?p=<ruta>` con
+  soporte de `Range` para que `HTMLAudioElement` pueda hacer *seek*. El reloj se
+  toma de `audioElement.currentTime`, no de un temporizador propio.
 - **Estado**: Zustand + Immer. El historial de *undo/redo* se apila por gestos
-  (`beginGesture` / `endGesture`), de modo que un arrastre completo es un solo paso.
-- **Autosave**: `app.getPath('userData')/autosave/session.lsproj` cada pocos segundos.
-  Al arrancar, si existe una sesión sin guardar se ofrece recuperarla o descartarla.
+  (`beginGesture` / `endGesture`), de modo que un arrastre completo es un solo
+  paso.
+- **Orden de las líneas**: tras cualquier mutación, `project.lines` se ordena por
+  tiempo de inicio; las líneas sin sincronizar quedan al final conservando su
+  orden relativo. Los exportadores recorren ese mismo array.
+- **Autosave**: `app.getPath('userData')/autosave/session.lsproj` cada pocos
+  segundos. Al arrancar, si existe una sesión sin guardar se ofrece recuperarla o
+  descartarla.
+
+## Formatos de importación y exportación
+
+**Importar**: LRC (simple y mejorado con `<mm:ss.xx>`), SRT, WebVTT, ASS/SSA,
+`lyricsync-json` v1 y texto plano (una línea por renglón).
+
+**Exportar**: SRT, SRT por palabra, SRT karaoke `{\kf}`, WebVTT, LRC (con tags de
+palabra), ASS karaoke y `lyricsync-json` v1. Las salidas respetan el *offset
+global*, la duración automática y los cortes con duración cero (se sustituyen por
+la duración por defecto para no generar subtítulos vacíos).
+
+La compatibilidad con el plugin web se documenta en
+[`PLUGIN-SPEC.md`](PLUGIN-SPEC.md).
 
 ## Formato de proyecto (`.lsproj`)
 
@@ -147,18 +169,6 @@ JSON con el contrato `lyricsync-project` v1:
 }
 ```
 
-## Formatos de importación y exportación
-
-**Importar**: LRC (simple y mejorado con `<mm:ss.xx>`), SRT, WebVTT, ASS/SSA,
-`lyricsync-json` v1 y texto plano (una línea por renglón).
-
-**Exportar**: SRT, SRT por palabra, SRT karaoke `{\kf}`, WebVTT, LRC (con tags de
-palabra), ASS karaoke y `lyricsync-json` v1. Las salidas respetan el *offset global*,
-la duración automática y los cortes con duración cero (se sustituyen por la duración
-por defecto para no generar subtítulos vacíos).
-
-La compatibilidad con el plugin web se mantiene a través de `PLUGIN-SPEC.md`.
-
 ## Atajos
 
 ### Transporte
@@ -175,32 +185,32 @@ La compatibilidad con el plugin web se mantiene a través de `PLUGIN-SPEC.md`.
 
 ### Sincronización
 
-| Tecla            | Acción                                       |
-| ---------------- | -------------------------------------------- |
-| `Enter`          | Marcar línea seleccionada en el playhead     |
-| `I` / `O`        | Fijar inicio / fin de la línea en el playhead|
-| `,` / `.`        | Nudge de la selección −10 / +10 ms           |
-| `Supr`           | Borrar sincronización de la selección        |
-| `Shift+Supr`     | Eliminar las líneas seleccionadas            |
-| `Ctrl+K`         | Dividir la línea bajo el playhead            |
-| `Ctrl+D`         | Duplicar la selección                        |
-| `Ctrl+C`         | Copiar las líneas seleccionadas              |
-| `Ctrl+V`         | Pegar en el playhead                         |
+| Tecla            | Acción                                        |
+| ---------------- | --------------------------------------------- |
+| `Enter`          | Marcar línea seleccionada en el playhead      |
+| `I` / `O`        | Fijar inicio / fin de la línea en el playhead |
+| `,` / `.`        | Nudge de la selección −10 / +10 ms            |
+| `Supr`           | Borrar sincronización de la selección         |
+| `Shift+Supr`     | Eliminar las líneas seleccionadas             |
+| `Ctrl+K`         | Dividir la línea bajo el playhead             |
+| `Ctrl+D`         | Duplicar la selección                         |
+| `Ctrl+C`         | Copiar las líneas seleccionadas               |
+| `Ctrl+V`         | Pegar en el playhead                          |
 
 ### Edición y vista
 
-| Tecla                | Acción                          |
-| -------------------- | ------------------------------- |
-| `Ctrl+Z` / `Ctrl+Y`  | Deshacer / rehacer              |
-| `Ctrl+A`             | Seleccionar todas las líneas    |
-| `S`                  | Alternar snap                   |
-| `R`                  | Alternar ripple                 |
-| `F`                  | Ajustar timeline a la ventana   |
-| `+` / `-`            | Zoom in / out                   |
-| `Ctrl+rueda`         | Zoom sobre el cursor            |
+| Tecla                | Acción                               |
+| -------------------- | ------------------------------------ |
+| `Ctrl+Z` / `Ctrl+Y`  | Deshacer / rehacer                   |
+| `Ctrl+A`             | Seleccionar todas las líneas         |
+| `S`                  | Alternar snap                        |
+| `R`                  | Alternar ripple                      |
+| `F`                  | Ajustar timeline a la ventana        |
+| `+` / `-`            | Zoom in / out                        |
+| `Ctrl+rueda`         | Zoom sobre el cursor                 |
 | `↑` / `↓`            | Seleccionar línea anterior/siguiente |
-| `Esc`                | Limpiar selección               |
-| `?`                  | Ver todos los atajos            |
+| `Esc`                | Limpiar selección                    |
+| `?`                  | Ver todos los atajos                 |
 
 ### Archivo y ventanas
 
@@ -219,19 +229,19 @@ La compatibilidad con el plugin web se mantiene a través de `PLUGIN-SPEC.md`.
 
 ## Presentación
 
-`F5` abre una segunda `BrowserWindow` de 16:9 (1280×720 de contenido) con el karaoke.
-El renderer principal empuja *frames* (~20 fps) por IPC con la línea activa, el
-progreso de palabra/letra y el tema; el presentador solo dibuja. Se puede mover a un
-segundo monitor y alternar pantalla completa con `F11`; `Esc` cierra la ventana de
-presentación. Los atajos `F5`, `F11`, `Ctrl+,` y `F12` funcionan aunque el foco esté
-en un campo de texto.
+`F5` abre una segunda `BrowserWindow` de 16:9 (1280×720 de contenido) con el
+karaoke. El renderer principal empuja *frames* (~20 fps) por IPC con la línea
+activa, el progreso de palabra/letra y el tema; el presentador solo dibuja. Se
+puede mover a un segundo monitor y alternar pantalla completa con `F11`; `Esc`
+cierra la ventana de presentación. Los atajos `F5`, `F11`, `Ctrl+,` y `F12`
+funcionan aunque el foco esté en un campo de texto.
 
 ## Calibración de latencia
 
-En *Ajustes → Reproducción y latencia → Calibrar*, LyricSync emite una secuencia de
-clics a 96 BPM y mide el desfase medio al marcar. El valor resultante
-(`reactionOffset`) se resta automáticamente al capturar el playhead, compensando la
-latencia humana al pulsar.
+En *Ajustes → Reproducción y latencia → Calibrar*, LyricSync emite una secuencia
+de clics a 96 BPM y mide el desfase medio al marcar. El valor resultante
+(`reactionOffset`) se resta automáticamente al capturar el playhead, compensando
+la latencia humana al pulsar.
 
 ## Empaquetado
 
@@ -241,7 +251,57 @@ npm run package
 
 Genera en `release/`:
 
-- `LyricSync-11.0.0-x64.exe` — instalador NSIS (por usuario, permite elegir carpeta)
-- `LyricSync-11.0.0-portable.exe` — ejecutable portable
+- `LyricSync-11.0.0-x64.exe` — instalador NSIS (por usuario, permite elegir
+  carpeta).
+- `LyricSync-11.0.0-portable.exe` — ejecutable portable.
 
 El icono de la app está en `build/icon.png` (512×512). El `asar` está activado.
+Los binarios no están firmados; consulta el aviso de SmartScreen en
+[Descarga e instalación](#descarga-e-instalación).
+
+## Limitaciones y hoja de ruta
+
+- El empaquetado oficial es solo para **Windows x64**. El código de Electron es
+  multiplataforma, pero no hay builds firmados para macOS/Linux.
+- Los ejecutables **no están firmados**, por lo que SmartScreen puede avisar.
+- La interfaz está **solo en español**.
+- No hay sincronización en la nube, cuentas ni telemetría.
+- La sincronización por letra es manual; no hay detección automática de voz.
+
+Ideas para futuras versiones: builds para macOS/Linux, firma de código,
+traducción de la interfaz y un modo de edición por lotes.
+
+## Contribuir
+
+Las contribuciones son bienvenidas. Lee [`CONTRIBUTING.md`](CONTRIBUTING.md) para
+el flujo de trabajo, los requisitos y las normas de estilo. Si encuentras un
+fallo, abre un
+[issue](https://github.com/danielxceron/lyricsync/issues) con los pasos para
+reproducirlo.
+
+## Seguridad
+
+Para reportar una vulnerabilidad, sigue [`SECURITY.md`](SECURITY.md). No uses
+issues públicos para problemas de seguridad.
+
+## Licencia
+
+Distribuido bajo la licencia [MIT](LICENSE).
+
+Copyright © 2026 Daniel Cerón Claros.
+
+## Créditos
+
+Construido con [Electron](https://www.electronjs.org/),
+[React](https://react.dev/), [TypeScript](https://www.typescriptlang.org/),
+[Vite](https://vite.dev/), [Zustand](https://zustand.docs.pmnd.rs/),
+[Immer](https://immerjs.github.io/immer/),
+[Radix UI](https://www.radix-ui.com/) y
+[Lucide](https://lucide.dev/). Las pruebas usan
+[Vitest](https://vitest.dev/).
+
+## Aviso
+
+LyricSync no está afiliado a Adobe ni a ninguna otra empresa cuyos productos se
+mencionan solo como referencia de diseño. Las letras, el audio y cualquier otro
+contenido que abras con la aplicación son responsabilidad de quien los usa.
