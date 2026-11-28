@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>LyricSync — Presentación</title>
+    <style>
+      :root {
+        --bg: #000;
+        --accent: #c8ff00;
+        --accent2: #ff6b35;
+        --accent3: #7b61ff;
+        --text: #e8e8f0;
+        --text-dim: #7070a0;
+        --border: #2a2a3a;
+        --surface: #111118;
+        --surface2: #1a1a24;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      .pw {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000;
+      }
+      .ps {
+        width: min(100vw, calc(100vh * 16 / 9));
+        height: min(100vh, calc(100vw * 9 / 16));
+        position: relative;
+        container-type: inline-size;
+      }
+      /* Presenter overrides: no border/shadow, fill screen edge to edge */
+      .kscreen {
+        width: 100% !important;
+        height: 100% !important;
+        aspect-ratio: unset !important;
+        border-radius: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      /* Status bar at bottom */
+      .pbar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 26px;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        gap: 10px;
+        font-family: monospace;
+        font-size: 10px;
+        color: rgba(255, 255, 255, 0.22);
+        z-index: 200;
+      }
+      .dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #c8ff00;
+        flex-shrink: 0;
+        animation: blink 2s ease infinite;
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.2;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="pw">
+      <div class="ps">
+        <div class="kscreen" id="kscreen">
+          <!-- <div class="kscreen-label">LYRIC SYNC</div> -->
+          <div
+            class="kscreen-progress"
+            id="kscreenProgress"
+            style="width: 0%"
+          ></div>
+          <div class="klayout">
+            <div class="kzone kzone-cur" id="kzone-cur"></div>
+            <div class="kzone kzone-nxt" id="kzone-nxt"></div>
+          </div>
+          <div
+            id="kempty"
+            style="
+              position: absolute;
+              inset: 0;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: rgba(255, 255, 255, 0.1);
+              font-family: sans-serif;
+              font-size: 16px;
+              letter-spacing: 0.05em;
+              z-index: 1;
+            "
+          >
+            <!-- Esperando reproducción… -->
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- <div class="pbar">
+      <span class="dot"></span>
+      <span id="ptxt">Conectando…</span>
+      <span
+        style="margin-left: auto; font-variant-numeric: tabular-nums"
+        id="ptime"
+        >--:--:--</span
+      >
+    </div> -->
+    <script type="module">
+      import { initPresenterClient } from './src/presenter.js'
+      initPresenterClient()
+    </script>
+  </body>
+</html>

@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LyricSync — Editor</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="src/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="logo">Lyric<span>Sync</span></div>
+      <div class="tag">Editor</div>
+      <div class="tag active" id="modeTag">LINE MODE</div>
+      <div class="current-time-display" id="globalTime">00:00:00.000</div>
+    </header>
+    <div class="layout">
+      <!-- LEFT: EDITOR -->
+      <div class="left-panel">
+        <div class="player-zone">
+          <div class="drop-zone" id="dropZone">
+            <input type="file" id="audioFile" accept="audio/*" />
+            <div class="drop-icon">&#127925;</div>
+            <div class="drop-text">
+              Arrastra tu audio o <strong>haz click</strong> &mdash; MP3, WAV,
+              FLAC, OGG&hellip;
+            </div>
+          </div>
+          <div class="audio-player" id="audioPlayer">
+            <div class="track-name" id="trackName">&mdash;</div>
+            <div class="controls">
+              <button class="btn-play" id="playBtn">&#9654;</button>
+              <div class="progress-wrap">
+                <div class="progress-bar" id="progressBar">
+                  <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="time-display">
+                  <span id="currentTime">00:00:00.000</span
+                  ><span id="totalTime">00:00:00.000</span>
+                </div>
+              </div>
+              <div class="speed-btns">
+                <button class="speed-btn" data-speed="0.5">0.5x</button>
+                <button class="speed-btn active" data-speed="1">1x</button>
+                <button class="speed-btn" data-speed="1.5">1.5x</button>
+              </div>
+              <div class="loop-btns">
+                <button class="loop-btn" id="loopA" title="Marcar inicio del loop (teclas [ )">A</button>
+                <button class="loop-btn" id="loopB" title="Marcar fin del loop (tecla ] )">B</button>
+                <button class="loop-btn" id="loopToggle" title="Activa/desactiva loop (tecla L)">&#9215; Loop OFF</button>
+              </div>
+            </div>
+            <div class="wave-zone" id="waveZone" title="Haz click o arrastra para saltar">
+              <canvas id="wfCanvas" height="48"></canvas>
+              <div class="wf-head" id="wfHead"></div>
+            </div>
+          </div>
+        </div>
+        <div class="mode-bar">
+          <span class="mode-label">Sync:</span>
+          <button class="mode-btn active" data-mode="line">
+            L&iacute;neas
+          </button>
+          <button class="mode-btn" data-mode="word">Palabras</button>
+          <button class="mode-btn" data-mode="letter">Letras</button>
+          <button class="mode-btn" data-mode="manual">Manual</button>
+          <span class="mode-hint" id="modeHintText"
+            >Click en l&iacute;nea = timestamp</span
+          >
+          <button
+            class="resync-btn"
+            id="resyncBtn"
+            title="Re-sync: click en linea ya sincronizada la re-marca"
+          >
+            &#8635; Re-sync
+          </button>
+        </div>
+        <div class="undo-bar">
+          <button class="undo-btn" id="undoBtn" disabled>
+            &#8617; Deshacer
+          </button>
+          <button class="undo-btn" id="redoBtn" disabled>
+            &#8618; Rehacer
+          </button>
+          <span class="progress-label">
+            <span class="progress-bar-inline"
+              ><span
+                class="progress-bar-inline-fill"
+                id="syncProgress"
+                style="width: 0%"
+              ></span
+            ></span>
+            <span id="syncCount">0/0</span>
+          </span>
+        </div>
+        <div class="lyrics-scroll" id="lyricsScroll">
+          <div
+            style="
+              text-align: center;
+              padding: 40px;
+              color: var(--text-dim);
+              font-size: 12px;
+            "
+          >
+            Importa la letra desde el panel de la derecha &rarr;
+          </div>
+        </div>
+        <div class="kb-bar">
+          <div class="kb-item"><kbd class="kb-key">Space</kbd> Play</div>
+          <div class="kb-item"><kbd class="kb-key">Enter</kbd> Marcar</div>
+          <div class="kb-item">
+            <kbd class="kb-key">&uarr;&darr;</kbd> Navegar
+          </div>
+          <div class="kb-item">
+            <kbd class="kb-key">&larr;&rarr;</kbd> &plusmn;1s
+          </div>
+          <div class="kb-item"><kbd class="kb-key">Ctrl+Z</kbd> Undo</div>
+          <div class="kb-item"><kbd class="kb-key">Ctrl+S</kbd> Guardar</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: CONFIG & PREVIEW -->
+      <div class="right-panel">
+        <div class="panel-tabs">
+          <div class="panel-tab" data-tab="import">Importar</div>
+          <div class="panel-tab active" data-tab="preview">Preview</div>
+          <div class="panel-tab" data-tab="export">Exportar</div>
+          <div class="panel-tab" data-tab="options">Opciones</div>
+        </div>
+
+        <!-- IMPORT TAB -->
+        <div class="panel-content" id="tab-import">
+          <div class="import-section">
+            <div class="section-label">Pegar letra</div>
+            <textarea
+              class="lyrics-input"
+              id="lyricsInput"
+              placeholder="Pega la letra aqui...&#10;Cada linea = un bloque separado.&#10;Lineas vacias = pausas."
+            ></textarea>
+            <div style="display: flex; gap: 7px; flex-wrap: wrap">
+              <button class="btn btn-primary" id="importBtn">
+                &#9889; Importar letra
+              </button>
+              <button class="btn btn-secondary" id="clearLyricsBtn">
+                &#10005; Limpiar
+              </button>
+            </div>
+            <div class="divider"></div>
+            <div class="section-label">Cargar archivo existente</div>
+            <div class="import-file-area">
+              <div class="import-file-btn" data-fmt="srt">
+                <div class="fmt-icon">&#128196;</div>
+                <div class="fmt-name">SRT</div>
+                <div class="fmt-desc">SubRip (.srt)</div>
+                <input
+                  type="file"
+                  id="import-srt"
+                  accept=".srt"
+                  style="display: none"
+                />
+              </div>
+              <div class="import-file-btn" data-fmt="lrc">
+                <div class="fmt-icon">&#127925;</div>
+                <div class="fmt-name">LRC</div>
+                <div class="fmt-desc">Lyrics (.lrc)</div>
+                <input
+                  type="file"
+                  id="import-lrc"
+                  accept=".lrc"
+                  style="display: none"
+                />
+              </div>
+              <div class="import-file-btn" data-fmt="vtt">
+                <div class="fmt-icon">&#127760;</div>
+                <div class="fmt-name">VTT</div>
+                <div class="fmt-desc">WebVTT (.vtt)</div>
+                <input
+                  type="file"
+                  id="import-vtt"
+                  accept=".vtt"
+                  style="display: none"
+                />
+              </div>
+              <div class="import-file-btn" data-fmt="json">
+                <div class="fmt-icon">{ }</div>
+                <div class="fmt-name">JSON</div>
+                <div class="fmt-desc">LyricSync JSON</div>
+                <input
+                  type="file"
+                  id="import-json"
+                  accept=".json"
+                  style="display: none"
+                />
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="section-label">Estad&iacute;sticas</div>
+            <div class="stats-row">
+              <div class="stat-box">
+                <div class="stat-val" id="statLines">0</div>
+                <div class="stat-label">L&iacute;neas</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="statSynced">0</div>
+                <div class="stat-label">Sync</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="statWords">0</div>
+                <div class="stat-label">Palabras</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val warn" id="statIssues" title="Errores de timing"></div>
+                <div class="stat-label">Issues</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PREVIEW TAB -->
+        <div class="panel-content active" id="tab-preview">
+          <!-- Visual Karaoke Preview -->
+          <div class="karaoke-header">
+            <div class="karaoke-title">Vista previa visual</div>
+            <div class="karaoke-badge">Live</div>
+            <button
+              class="launch-btn"
+              id="launchBtn"
+              title="Abrir pantalla de presentaci&#243;n"
+            >
+              &#9654; Presentar
+            </button>
+          </div>
+          <div class="karaoke-body">
+            <div class="kscreen" id="kscreen">
+              <!-- <div class="kscreen-label">PREVIEW</div> -->
+              <div
+                class="kscreen-progress"
+                id="kscreenProgress"
+                style="width: 0%"
+              ></div>
+              <div class="klayout" id="klayout">
+                <div class="kzone kzone-cur" id="kzone-cur"></div>
+                <div class="kzone kzone-nxt" id="kzone-nxt"></div>
+              </div>
+              <div class="kscreen-empty" id="kscreenEmpty">
+                Importa una letra<br />para ver la vista previa
+              </div>
+            </div>
+          </div>
+
+          <!-- Text SRT Preview -->
+          <div
+            style="
+              padding: 14px;
+              display: flex;
+              flex-direction: column;
+              flex: 1;
+              overflow: hidden;
+            "
+          >
+            <div
+              class="panel-section"
+              style="
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                margin-bottom: 10px;
+              "
+            >
+              <div class="section-label" style="margin-bottom: 8px">
+                Texto en tiempo real (SRT)
+              </div>
+              <pre
+                class="srt-preview"
+                id="srtPreview"
+                style="flex: 1; margin: 0"
+              >
+&mdash; sin contenido &mdash;</pre
+              >
+            </div>
+            <div style="display: flex; gap: 7px; flex-shrink: 0">
+              <button class="btn btn-secondary" id="refreshPreviewBtn">
+                &#8634; Actualizar
+              </button>
+              <button class="btn btn-secondary" id="copyPreviewBtn">
+                &#8696; Copiar al portapapeles
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- EXPORT TAB -->
+        <div class="panel-content" id="tab-export">
+          <div class="panel-section">
+            <div class="section-label" style="margin-bottom: 7px">Formato</div>
+            <div class="export-grid">
+              <div
+                class="export-option"
+                data-format="lrc"
+              >
+                <div class="export-opt-title">LRC &#11088;</div>
+                <div class="export-opt-desc">[mm:ss.xx] para reproductores</div>
+              </div>
+              <div
+                class="export-option selected"
+                data-format="srt"
+              >
+                <div class="export-opt-title">SRT</div>
+                <div class="export-opt-desc">Subt&iacute;tulos universales</div>
+              </div>
+              <div
+                class="export-option"
+                data-format="srt-karaoke"
+              >
+                <div class="export-opt-title">Karaoke {\k}</div>
+                <div class="export-opt-desc">Tags {\kf} para ASS/SSA</div>
+              </div>
+              <div
+                class="export-option"
+                data-format="srt-word"
+              >
+                <div class="export-opt-title">SRT palabras</div>
+                <div class="export-opt-desc">Cada palabra = bloque</div>
+              </div>
+              <div
+                class="export-option"
+                data-format="vtt"
+              >
+                <div class="export-opt-title">WebVTT</div>
+                <div class="export-opt-desc">Subt&iacute;tulos HTML5</div>
+              </div>
+              <div
+                class="export-option"
+                data-format="json"
+              >
+                <div class="export-opt-title">JSON</div>
+                <div class="export-opt-desc">Datos estructurados</div>
+              </div>
+              <div
+                class="export-option"
+                data-format="ass"
+              >
+                <div class="export-opt-title">ASS Karaoke</div>
+                <div class="export-opt-desc">Subtitle Edit / Aegisub</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-section">
+            <label
+              style="
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                font-size: 11px;
+                cursor: pointer;
+                margin-bottom: 7px;
+              "
+            >
+              <input
+                type="checkbox"
+                id="exportOnlySynced"
+                style="accent-color: var(--accent)"
+              />
+              Solo l&iacute;neas sincronizadas
+            </label>
+            <label
+              style="
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                font-size: 11px;
+                cursor: pointer;
+              "
+            >
+              <input
+                type="checkbox"
+                id="exportWordSync"
+                style="accent-color: var(--accent)"
+              />
+              Incluir sync de palabras
+            </label>
+          </div>
+          <button
+            class="btn btn-primary"
+            id="exportBtn"
+            style="width: 100%; justify-content: center"
+          >
+            &#11015; Descargar archivo
+          </button>
+        </div>
+
+        <!-- OPTIONS TAB -->
+        <div class="panel-content" id="tab-options">
+          <div class="options-section">
+            <div class="option-row">
+              <div class="option-label">
+                Duraci&oacute;n autom&aacute;tica (ms)
+              </div>
+              <div class="option-desc">Si no hay timestamp final</div>
+              <input
+                type="number"
+                class="num-input"
+                id="optDefaultDuration"
+                value="2000"
+                min="100"
+                max="10000"
+              />
+            </div>
+            <div class="divider"></div>
+            <div class="option-row toggle-row">
+              <div>
+                <div class="option-label">Auto-avance</div>
+                <div class="option-desc">Siguiente l&iacute;nea al marcar</div>
+              </div>
+              <button class="toggle on" id="optAutoAdvance"></button>
+            </div>
+            <div class="divider"></div>
+            <div class="option-row toggle-row">
+              <div>
+                <div class="option-label">Scroll autom&aacute;tico</div>
+                <div class="option-desc">
+                  Mantiene la l&iacute;nea activa visible
+                </div>
+              </div>
+              <button class="toggle on" id="optAutoScroll"></button>
+            </div>
+            <div class="divider"></div>
+            <div class="option-row toggle-row">
+              <div>
+                <div class="option-label">2&ordm; click = tiempo de salida</div>
+                <div class="option-desc">
+                  Click en l&iacute;nea ya sync = marca fin
+                </div>
+              </div>
+              <button class="toggle" id="optEndOnSecondClick"></button>
+            </div>
+            <div class="divider"></div>
+            <div class="option-row">
+              <div class="option-label">Offset global (ms)</div>
+              <div class="option-desc">Ajusta todos los timestamps</div>
+              <input
+                type="number"
+                class="num-input"
+                id="optGlobalOffset"
+                value="0"
+              />
+            </div>
+            <div class="divider"></div>
+            <div class="option-row">
+              <div class="option-label">
+                Compensar latencia de reacci&oacute;n (ms)
+              </div>
+              <div class="option-desc">
+                Detecci&oacute;n: pulsa Espacio siguiendo el beat. El offset se resta
+                solo.
+              </div>
+              <div style="display: flex; gap: 7px; align-items: center">
+                <button class="btn btn-secondary" id="optCalibrate">
+                  &#127911; Calibrar
+                </button>
+                <button class="btn btn-secondary" id="optResetReaction" title="Poner offset a 0">
+                  &#8634;
+                </button>
+                <span class="option-desc" id="calStatus">Offset actual: 0 ms</span>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="option-row">
+              <div class="option-label">Fondo de karaoke</div>
+              <div class="option-desc">
+                Imagen personalizada para el preview y la presentaci&oacute;n
+              </div>
+              <div style="display: flex; gap: 7px; align-items: center">
+                <button class="btn btn-secondary" id="optBgPick">
+                  &#128444; Elegir imagen
+                </button>
+                <input
+                  type="file"
+                  id="optBgFile"
+                  accept="image/*"
+                  style="display: none"
+                />
+                <button class="btn btn-secondary" id="optBgReset">
+                  &#8634; Reset
+                </button>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div style="display: flex; gap: 7px; flex-wrap: wrap">
+              <button class="btn btn-danger" id="clearAllSyncBtn">
+                &#128465; Borrar sync
+              </button>
+              <button class="btn btn-secondary" id="resetAppBtn">
+                &#8634; Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="onboard" id="onboard">
+      <div class="onboard-card">
+        <div class="onboard-title">Bienvenido a LyricSync</div>
+        <div class="onboard-step"><span>1</span> Carga tu canci&oacute;n (MP3 / WAV / FLAC)</div>
+        <div class="onboard-step"><span>2</span> Importa la letra: p&eacute;gala o abre .srt / .lrc / .vtt / .json</div>
+        <div class="onboard-step"><span>3</span> Sincroniza por l&iacute;nea, palabra o letra</div>
+        <div class="onboard-step"><span>4</span> Presenta en pantalla o exporta SRT / LRC / VTT / ASS</div>
+        <button class="btn btn-primary" id="onboardStart">Empezar</button>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <audio id="audioEl" style="display: none"></audio>
+  </body>
+</html>
