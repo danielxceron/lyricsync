@@ -34,8 +34,17 @@ habituales.
 - **Calibración de latencia** con clics a 96 BPM para compensar el tiempo de
   reacción.
 - **Autoguardado** y recuperación de la sesión si la app se cierra sin guardar.
+- **Protección de cambios**: aviso Guardar / Descartar / Cancelar al cerrar,
+  abrir o crear proyectos, importar letras o soltar archivos.
+- **Re-vinculación de audio**: si el archivo se movió, LyricSync lo busca junto
+  al proyecto y permite elegir una nueva ruta sin perder la sincronización.
+- **Integración de escritorio**: asociación de `.lsproj`, apertura desde el
+  explorador y memoria de tamaño, posición y maximizado de la ventana.
+- **Pantalla de inicio** con recientes, proyecto de ejemplo y accesos rápidos.
 - **Importación y exportación** de los formatos más usados (ver más abajo).
 - **Tema oscuro** con acento azul, atajos inspirados en editores de vídeo.
+- **Atajos y accesibilidad**: buscador en el diálogo de atajos y controles de
+  icono con `aria-label` y estados `aria-pressed`.
 
 ### Capturas
 
@@ -48,9 +57,10 @@ habituales.
 Descarga la última versión desde
 [**Releases**](https://github.com/danielxceron/lyricsync/releases):
 
-- `LyricSync-11.0.0-x64.exe` — instalador NSIS por usuario; permite elegir la
-  carpeta de instalación.
-- `LyricSync-11.0.0-portable.exe` — ejecutable portable, sin instalación.
+- `LyricSync-11.1.0-x64.exe` — instalador NSIS por usuario; permite elegir la
+  carpeta de instalación y asocia los archivos `.lsproj`.
+- `LyricSync-11.1.0-portable.exe` — ejecutable portable, sin instalación. No
+  registra la asociación de `.lsproj`.
 
 Requisitos: **Windows 10/11 x64**.
 
@@ -92,6 +102,8 @@ src/
 ├─ main/            # Proceso principal de Electron
 │  ├─ index.ts         # Ventana principal, ciclo de vida, consola en dev
 │  ├─ ipc.ts           # Handlers de IPC (diálogos, autosave, recientes…)
+│  ├─ demo.ts          # Proyecto de ejemplo generado en userData
+│  ├─ window-state.ts  # Memoria de tamaño, posición y maximizado
 │  ├─ media-protocol.ts# Protocolo lsmedia:// con Range requests
 │  └─ presenter.ts     # Ventana de presentación (segunda BrowserWindow)
 ├─ preload/
@@ -251,19 +263,22 @@ npm run package
 
 Genera en `release/`:
 
-- `LyricSync-11.0.0-x64.exe` — instalador NSIS (por usuario, permite elegir
-  carpeta).
-- `LyricSync-11.0.0-portable.exe` — ejecutable portable.
+- `LyricSync-11.1.0-x64.exe` — instalador NSIS (por usuario, permite elegir
+  carpeta y asocia `.lsproj`).
+- `LyricSync-11.1.0-portable.exe` — ejecutable portable.
 
 El icono de la app está en `build/icon.png` (512×512). El `asar` está activado.
 Los binarios no están firmados; consulta el aviso de SmartScreen en
-[Descarga e instalación](#descarga-e-instalación).
+[Descarga e instalación](#descarga-e-instalación). Para publicar una versión,
+sigue la checklist de [`RELEASING.md`](RELEASING.md).
 
 ## Limitaciones y hoja de ruta
 
 - El empaquetado oficial es solo para **Windows x64**. El código de Electron es
   multiplataforma, pero no hay builds firmados para macOS/Linux.
 - Los ejecutables **no están firmados**, por lo que SmartScreen puede avisar.
+- La asociación de `.lsproj` solo la registra el **instalador**; el portable no
+  modifica el registro de Windows.
 - La interfaz está **solo en español**.
 - No hay sincronización en la nube, cuentas ni telemetría.
 - La sincronización por letra es manual; no hay detección automática de voz.
