@@ -47,7 +47,19 @@ El workflow `.github/workflows/release.yml` se dispara con tags `v*`. Compila en
 `windows-latest`, ejecuta `npm run package` con `--publish never` y adjunta los
 dos `.exe` a la Release mediante `softprops/action-gh-release`.
 
-## 4. Verificar la Release
+## 4. Completar las notas de la Release
+
+La acción crea la Release con un enlace de comparación, pero no copia el
+changelog. Edita las notas en GitHub y pega:
+
+1. La sección `## [x.y.z]` de `CHANGELOG.md`.
+2. Una lista de descargas con el instalador, el portable y la nota sobre la
+   asociación de `.lsproj` y SmartScreen.
+
+Mantén el mismo texto en el repositorio y en la Release para que no se
+desincronicen.
+
+## 5. Verificar la Release
 
 1. Abre la pestaña **Actions** y confirma que el workflow del tag termina en
    verde.
@@ -60,7 +72,7 @@ dos `.exe` a la Release mediante `softprops/action-gh-release`.
 5. Prueba los flujos críticos: abrir un `.lsproj` desde el explorador, recuperar
    una sesión sin guardar, re-vincular un audio movido y exportar un SRT.
 
-## 5. Si algo falla
+## 6. Si algo falla
 
 - Si electron-builder intenta publicar sin token, confirma que el script
   `package` incluye `--publish never`; la subida la hace la acción de GitHub.
