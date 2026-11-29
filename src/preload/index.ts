@@ -20,7 +20,11 @@ const api: LyricsyncApi = {
   recent: {
     list: () => ipcRenderer.invoke(IPC.recentList),
     add: entry => ipcRenderer.invoke(IPC.recentAdd, entry),
+    remove: path => ipcRenderer.invoke(IPC.recentRemove, path),
     clear: () => ipcRenderer.invoke(IPC.recentClear)
+  },
+  demo: {
+    create: () => ipcRenderer.invoke(IPC.demoCreate)
   },
   presenter: {
     open: () => ipcRenderer.invoke(IPC.presenterOpen),
@@ -49,7 +53,21 @@ const api: LyricsyncApi = {
   app: {
     info: () => ipcRenderer.invoke(IPC.appInfo),
     toggleDevTools: () => ipcRenderer.invoke(IPC.appToggleDevTools),
-    setTitle: title => ipcRenderer.invoke(IPC.appSetTitle, title)
+    setTitle: title => ipcRenderer.invoke(IPC.appSetTitle, title),
+    confirmClose: allow => ipcRenderer.send(IPC.appConfirmClose, allow),
+    closeAck: () => ipcRenderer.send(IPC.appCloseAck),
+    quit: () => ipcRenderer.send(IPC.appQuit),
+    onRequestClose: cb => {
+      const handler = (): void => cb()
+      ipcRenderer.on(IPC.appRequestClose, handler)
+      return () => ipcRenderer.removeListener(IPC.appRequestClose, handler)
+    },
+    onOpenFile: cb => {
+      const handler = (_e: Electron.IpcRendererEvent, path: string): void => cb(path)
+      ipcRenderer.on(IPC.appOpenFile, handler)
+      return () => ipcRenderer.removeListener(IPC.appOpenFile, handler)
+    },
+    rendererReady: () => ipcRenderer.send(IPC.appRendererReady)
   },
   file: {
     pathForFile: file => webUtils.getPathForFile(file)

@@ -1089,6 +1089,24 @@
   display: grid;
   place-items: center;
 }
+.toast-action {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.toast-action:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.toast .toast-action + .close {
+  margin-left: 0;
+}
 @keyframes toastIn {
   from {
     opacity: 0;
@@ -1098,6 +1116,37 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* ---------------- Drag & drop ---------------- */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  animation: fadeIn 0.12s ease;
+}
+.drop-card {
+  padding: 22px 30px;
+  border-radius: 12px;
+  border: 2px dashed var(--accent-line);
+  background: var(--bg-2);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.drop-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.drop-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-dim);
 }
 
 /* ---------------- Diálogos ---------------- */
@@ -1361,6 +1410,92 @@
   color: var(--text-dim);
   font-size: 10.5px;
   margin-top: 1px;
+}
+
+.shortcut-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-mute);
+}
+.shortcut-search input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 7px 0;
+  font-size: 12px;
+  color: var(--text);
+  outline: none;
+}
+.shortcut-search:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.welcome-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.welcome-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+  text-align: left;
+}
+.welcome-card:hover {
+  border-color: var(--accent-line);
+  background: var(--bg-2);
+}
+.welcome-card svg {
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.welcome-card .t {
+  font-size: 12px;
+  font-weight: 600;
+}
+.welcome-card .d {
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+.welcome-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.welcome-recent-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 11.5px;
+}
+.welcome-recent-row:hover {
+  background: var(--bg);
+  border-color: var(--border-soft);
+}
+.welcome-recent-row .path {
+  color: var(--text-mute);
+  font-size: 10px;
+  max-width: 55%;
 }
 
 .shortcut-grid {

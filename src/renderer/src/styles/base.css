@@ -400,6 +400,33 @@ kbd {
 .menu-item[data-highlighted] .check {
   color: #fff;
 }
+.menu-recent-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.menu-recent-row .menu-recent-open {
+  flex: 1;
+  min-width: 0;
+}
+.menu-recent-row .recent-remove {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--text-mute);
+  opacity: 0;
+}
+.menu-recent-row:hover .recent-remove,
+.menu-recent-row:focus-within .recent-remove {
+  opacity: 1;
+}
+.menu-recent-row .recent-remove:hover {
+  background: var(--danger);
+  color: #fff;
+}
 .menu-sep {
   height: 1px;
   background: var(--border-soft);

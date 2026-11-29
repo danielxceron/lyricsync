@@ -24,7 +24,10 @@ export function useAutosave(): void {
           // Si el usuario guardo o abrio otro proyecto mientras esperabamos,
           // no dejamos un autosave fantasma que dispare "recuperar sesion".
           if (!useProjectStore.getState().dirty) return
-          api.autosave.write(JSON.stringify(state.project)).catch(() => {})
+          api.autosave
+            .write(JSON.stringify(state.project))
+            .then(() => useUiStore.getState().setLastAutosaveAt(Date.now()))
+            .catch(() => {})
         }, 1400)
       })
     }

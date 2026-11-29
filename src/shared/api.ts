@@ -33,7 +33,11 @@ export interface LyricsyncApi {
   recent: {
     list: () => Promise<RecentEntry[]>
     add: (entry: { path: string; name: string }) => Promise<RecentEntry[]>
+    remove: (path: string) => Promise<RecentEntry[]>
     clear: () => Promise<boolean>
+  }
+  demo: {
+    create: () => Promise<string | null>
   }
   presenter: {
     open: () => Promise<boolean>
@@ -49,6 +53,12 @@ export interface LyricsyncApi {
     info: () => Promise<AppInfo>
     toggleDevTools: () => Promise<boolean>
     setTitle: (title: string) => Promise<boolean>
+    confirmClose: (allow: boolean) => void
+    closeAck: () => void
+    quit: () => void
+    onRequestClose: (cb: () => void) => () => void
+    onOpenFile: (cb: (path: string) => void) => () => void
+    rendererReady: () => void
   }
   file: {
     pathForFile: (file: File) => string

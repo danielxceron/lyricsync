@@ -1,15 +1,17 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
-import { isProject } from '../../shared/types'
 import { parseImported } from '../../core/parsers'
+import { isProject } from '../../shared/types'
 import { useProjectStore } from './store/project'
 import { useUiStore } from './store/ui'
 import { api } from './lib/api'
 import { loadAudioFromFile } from './lib/audio-actions'
 import {
   applyImportedLines,
-  applyProject,
+  confirmUnsaved,
   importPlainText,
+  openDroppedProject,
+  openProjectPath,
   refreshRecent
 } from './lib/project-actions'
 import { toast } from './lib/commands'
@@ -36,6 +38,8 @@ export function App(): ReactElement {
   const title = useProjectStore(s => s.project.meta.title)
   const audioName = useProjectStore(s => s.project.audio.name)
   const dirty = useProjectStore(s => s.dirty)
+  const [dragging, setDragging] = useState(false)
+  const dragDepth = useRef(0)
 
   useAudio()
   useShortcuts()
@@ -58,25 +62,60 @@ export function App(): ReactElement {
   }, [])
 
   useEffect(() => {
-    if (localStorage.getItem('lyricsync:onboarded')) return
     const timer = setTimeout(() => {
       const state = useProjectStore.getState()
-      if (state.project.lines.length === 0 && !useUiStore.getState().recoveryProject) {
-        useUiStore.getState().openDialog('onboarding')
+      if (
+        state.project.lines.length === 0 &&
+        !useUiStore.getState().recoveryProject &&
+        !Object.values(useUiStore.getState().dialogs).some(Boolean)
+      ) {
+        useUiStore.getState().openDialog('welcome')
       }
-      localStorage.setItem('lyricsync:onboarded', '1')
-    }, 800)
+    }, 700)
     return () => clearTimeout(timer)
   }, [])
 
   useEffect(() => {
+    return api.app.onRequestClose(() => {
+      api.app.closeAck()
+      void (async () => {
+        const allow = await confirmUnsaved('cerrar la aplicación')
+        api.app.confirmClose(allow)
+      })()
+    })
+  }, [])
+
+  useEffect(() => {
+    const unsubscribe = api.app.onOpenFile(path => {
+      void openProjectPath(path)
+    })
+    api.app.rendererReady()
+    return unsubscribe
+  }, [])
+
+  useEffect(() => {
+    const onDragEnter = (e: DragEvent): void => {
+      e.preventDefault()
+      if (!e.dataTransfer?.types?.includes('Files')) return
+      dragDepth.current += 1
+      setDragging(true)
+    }
+
     const onDragOver = (e: DragEvent): void => {
       e.preventDefault()
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
     }
 
+    const onDragLeave = (e: DragEvent): void => {
+      e.preventDefault()
+      dragDepth.current = Math.max(0, dragDepth.current - 1)
+      if (dragDepth.current === 0) setDragging(false)
+    }
+
     const onDrop = async (e: DragEvent): Promise<void> => {
       e.preventDefault()
+      dragDepth.current = 0
+      setDragging(false)
       const file = e.dataTransfer?.files?.[0]
       if (!file) return
       const name = file.name
@@ -87,20 +126,37 @@ export function App(): ReactElement {
       try {
         const text = await file.text()
         const ext = (name.split('.').pop() || '').toLowerCase()
-        if (ext === 'lsproj' || ext === 'json') {
-          let data: unknown = null
+        if (ext === 'lsproj') {
+          await openDroppedProject(api.file.pathForFile(file) || null, text)
+          return
+        }
+        if (ext === 'json') {
+          let data: unknown
           try {
             data = JSON.parse(text)
           } catch {
-            data = null
-          }
-          if (data && isProject(data)) {
-            applyProject(data, api.file.pathForFile(file) || null)
-            toast('Proyecto abierto', 'success')
+            toast('Archivo invalido: .json', 'error')
             return
           }
+          if (isProject(data)) {
+            await openDroppedProject(api.file.pathForFile(file) || null, text)
+            return
+          }
+          if (!(await confirmUnsaved('reemplazar la letra actual'))) return
+          try {
+            const lines = parseImported(
+              'json',
+              text,
+              useProjectStore.getState().project.opts.defaultDuration
+            )
+            applyImportedLines(lines, '.json')
+          } catch {
+            toast('Archivo invalido: .json', 'error')
+          }
+          return
         }
         if (LYRICS_RE.test(name) && ext !== 'txt') {
+          if (!(await confirmUnsaved('reemplazar la letra actual'))) return
           const lines = parseImported(
             ext,
             text,
@@ -109,17 +165,8 @@ export function App(): ReactElement {
           applyImportedLines(lines, '.' + ext)
           return
         }
-        if (ext === 'json') {
-          const lines = parseImported(
-            'json',
-            text,
-            useProjectStore.getState().project.opts.defaultDuration
-          )
-          applyImportedLines(lines, '.json')
-          return
-        }
         if (ext === 'txt') {
-          importPlainText(text)
+          await importPlainText(text)
           return
         }
         toast('Formato no soportado: .' + ext, 'error')
@@ -128,10 +175,14 @@ export function App(): ReactElement {
       }
     }
 
+    window.addEventListener('dragenter', onDragEnter)
     window.addEventListener('dragover', onDragOver)
+    window.addEventListener('dragleave', onDragLeave)
     window.addEventListener('drop', onDrop)
     return () => {
+      window.removeEventListener('dragenter', onDragEnter)
       window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('dragleave', onDragLeave)
       window.removeEventListener('drop', onDrop)
     }
   }, [])
@@ -152,6 +203,14 @@ export function App(): ReactElement {
       <StatusBar />
       <Toasts />
       <Dialogs />
+      {dragging ? (
+        <div className="drop-overlay">
+          <div className="drop-card">
+            <div className="drop-title">Suelta el archivo</div>
+            <div className="drop-sub">Audio, letra o proyecto .lsproj</div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

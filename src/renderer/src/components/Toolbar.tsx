@@ -60,6 +60,7 @@ export function Toolbar(): ReactElement {
         <button
           className="transport-btn"
           title="Retroceder 5 s (J)"
+          aria-label="Retroceder 5 segundos"
           onClick={() => seekBy(-5000)}
         >
           <SkipBack size={15} />
@@ -67,6 +68,8 @@ export function Toolbar(): ReactElement {
         <button
           className="transport-btn play"
           title="Reproducir / pausar (Espacio)"
+          aria-label={playing ? 'Pausar' : 'Reproducir'}
+          aria-pressed={playing}
           onClick={transportPlayPause}
         >
           {playing ? <Pause size={16} /> : <Play size={16} />}
@@ -74,6 +77,7 @@ export function Toolbar(): ReactElement {
         <button
           className="transport-btn"
           title="Detener"
+          aria-label="Detener"
           onClick={transportStop}
         >
           <Square size={13} />
@@ -81,6 +85,8 @@ export function Toolbar(): ReactElement {
         <button
           className={`transport-btn ${loopOn ? 'active' : ''}`}
           title="Loop A–B (L)"
+          aria-label="Activar loop A-B"
+          aria-pressed={loopOn}
           onClick={toggleLoop}
         >
           <Repeat size={15} />
@@ -142,6 +148,8 @@ export function Toolbar(): ReactElement {
           className={resync ? 'active' : ''}
           onClick={() => setResync(!resync)}
           title="Re-sincronizar líneas ya marcadas"
+          aria-label="Re-sincronizar líneas ya marcadas"
+          aria-pressed={resync}
         >
           <RotateCcw size={13} />
         </button>
@@ -160,6 +168,7 @@ export function Toolbar(): ReactElement {
           className={`tl-toggle ${opts.snap ? 'on' : ''}`}
           onClick={toggleSnap}
           title="Imán / snap (S)"
+          aria-pressed={opts.snap}
         >
           <Magnet size={13} />
           <span className="tl-text">Snap</span>
@@ -168,6 +177,7 @@ export function Toolbar(): ReactElement {
           className={`tl-toggle ${opts.followPlayhead ? 'on' : ''}`}
           onClick={toggleFollow}
           title="Seguir cursor y selección"
+          aria-pressed={opts.followPlayhead}
         >
           <LocateFixed size={13} />
           <span className="tl-text">Seguir</span>
@@ -176,6 +186,7 @@ export function Toolbar(): ReactElement {
           className={`tl-toggle ${ripple ? 'on' : ''}`}
           onClick={() => setRipple(!ripple)}
           title="Ripple: al mover una línea, desplaza las siguientes"
+          aria-pressed={ripple}
         >
           <MoveHorizontal size={13} />
           <span className="tl-text">Ripple</span>

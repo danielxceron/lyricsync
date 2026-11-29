@@ -65,10 +65,24 @@ const fallback: LyricsyncApi = {
       localStorage.setItem(LS_RECENT, JSON.stringify(next))
       return next
     },
+    remove: async path => {
+      let list: { path: string; name: string; openedAt: number }[] = []
+      try {
+        list = JSON.parse(localStorage.getItem(LS_RECENT) || '[]')
+      } catch {
+        list = []
+      }
+      const next = list.filter(e => e.path !== path)
+      localStorage.setItem(LS_RECENT, JSON.stringify(next))
+      return next
+    },
     clear: async () => {
       localStorage.removeItem(LS_RECENT)
       return true
     }
+  },
+  demo: {
+    create: async () => null
   },
   presenter: {
     open: async () => false,
@@ -86,7 +100,13 @@ const fallback: LyricsyncApi = {
     setTitle: async title => {
       document.title = title
       return true
-    }
+    },
+    confirmClose: () => {},
+    closeAck: () => {},
+    quit: () => {},
+    onRequestClose: () => () => {},
+    onOpenFile: () => () => {},
+    rendererReady: () => {}
   },
   file: {
     pathForFile: () => ''

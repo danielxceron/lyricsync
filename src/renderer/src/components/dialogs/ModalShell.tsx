@@ -14,7 +14,8 @@ export function ModalShell({
   size = 'normal',
   className,
   children,
-  footer
+  footer,
+  onClose
 }: {
   name: DialogName
   title: string
@@ -24,9 +25,13 @@ export function ModalShell({
   className?: string
   children: ReactNode
   footer?: ReactNode
+  onClose?: () => void
 }): ReactElement {
   const open = useUiStore(s => s.dialogs[name])
-  const close = (): void => useUiStore.getState().closeDialog(name)
+  const close = (): void => {
+    useUiStore.getState().closeDialog(name)
+    onClose?.()
+  }
 
   return (
     <Dialog.Root open={open} onOpenChange={v => (v ? null : close())}>

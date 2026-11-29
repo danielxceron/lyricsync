@@ -1,4 +1,4 @@
-import { Circle, MonitorPlay, Music2 } from 'lucide-react'
+import { Circle, MonitorPlay, Music2, Save } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { countIssues, syncedCount } from '../../../core/karaoke'
 import { msToShort } from '../../../core/timestamps'
@@ -14,8 +14,15 @@ export function StatusBar(): ReactElement {
   const audioName = useTransportStore(s => s.audioName)
   const selection = useUiStore(s => s.selection)
   const presenterOpen = useUiStore(s => s.presenterOpen)
+  const lastAutosaveAt = useUiStore(s => s.lastAutosaveAt)
   const synced = syncedCount(project.lines)
   const issues = countIssues(project.lines)
+  const autosaveTime = lastAutosaveAt
+    ? new Date(lastAutosaveAt).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    : null
 
   return (
     <footer className="statusbar">
@@ -35,6 +42,15 @@ export function StatusBar(): ReactElement {
         </b>
         {durationMs > 0 ? <span className="mono">{msToShort(durationMs)}</span> : null}
       </span>
+      {autosaveTime ? (
+        <>
+          <span className="sep" />
+          <span className="sb-item" title="Copia de seguridad automática de esta sesión">
+            <Save size={10} />
+            Autoguardado <b className="mono">{autosaveTime}</b>
+          </span>
+        </>
+      ) : null}
       <span className="sep" />
       <span className="sb-item">
         Sync <b>{synced}/{project.lines.length}</b>

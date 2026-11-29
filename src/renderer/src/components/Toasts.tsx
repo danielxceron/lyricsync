@@ -18,7 +18,18 @@ export function Toasts(): ReactElement {
             <Info size={13} color="var(--accent)" />
           )}
           <span>{t.message}</span>
-          <button className="close" onClick={() => dismiss(t.id)}>
+          {t.action ? (
+            <button
+              className="toast-action"
+              onClick={() => {
+                t.action?.run()
+                dismiss(t.id)
+              }}
+            >
+              {t.action.label}
+            </button>
+          ) : null}
+          <button className="close" aria-label="Cerrar aviso" onClick={() => dismiss(t.id)}>
             <X size={12} />
           </button>
         </div>

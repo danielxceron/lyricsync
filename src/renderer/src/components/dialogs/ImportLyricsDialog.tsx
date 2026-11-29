@@ -21,7 +21,7 @@ export function ImportLyricsDialog(): ReactElement {
         toast('Pega primero algo de texto', 'error')
         return
       }
-      if (importPlainText(text)) close()
+      if (await importPlainText(text)) close()
       return
     }
     if (await importLyricsDialog()) close()

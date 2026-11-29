@@ -7,8 +7,12 @@ import { captureMs, playPause, seekBy, seekTo, stopPlayback } from './audio-acti
 import { openAudioDialog } from './audio-actions'
 import { newProject, openProject, saveProject } from './project-actions'
 
-export function toast(message: string, kind: 'info' | 'success' | 'error' = 'info'): void {
-  useUiStore.getState().toast(message, kind)
+export function toast(
+  message: string,
+  kind: 'info' | 'success' | 'error' = 'info',
+  action?: { label: string; run: () => void }
+): void {
+  useUiStore.getState().toast(message, kind, action)
 }
 
 function durationMs(): number {
@@ -121,7 +125,10 @@ export function clearSelectedSync(): void {
     return
   }
   ps.clearSync(ids)
-  toast('Sincronizacion borrada', 'success')
+  toast('Sincronizacion borrada', 'success', {
+    label: 'Deshacer',
+    run: () => useProjectStore.getState().undo()
+  })
 }
 
 export function deleteSelected(): void {
@@ -136,7 +143,10 @@ export function deleteSelected(): void {
   ps.deleteLines(ids)
   ui.clearSelection()
   ui.setActiveLine(null)
-  toast(ids.length + ' linea(s) eliminada(s)')
+  toast(ids.length + ' linea(s) eliminada(s)', 'info', {
+    label: 'Deshacer',
+    run: () => useProjectStore.getState().undo()
+  })
 }
 
 export function duplicateSelected(): void {

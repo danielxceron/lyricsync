@@ -7,15 +7,23 @@ import {
   Maximize2,
   MonitorPlay,
   Music,
-  Settings
+  Settings,
+  X
 } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import type { Mode, RecentEntry, TrackId } from '../../../shared/types'
 import { useProjectStore } from '../store/project'
 import { useTransportStore } from '../store/transport'
 import { useUiStore } from '../store/ui'
+import { api } from '../lib/api'
 import { handleMenuCommand } from '../lib/commands'
-import { clearRecent, openRecentProject } from '../lib/project-actions'
+import {
+  clearRecent,
+  openRecentProject,
+  openSampleProject,
+  removeRecent,
+  showProjectInFolder
+} from '../lib/project-actions'
 import { toggleAudioMute } from '../lib/audio-actions'
 import {
   closePresenter,
@@ -146,16 +154,29 @@ export function AppBar(): ReactElement {
                 </DropdownMenu.Item>
               ) : (
                 ui.recent.map(entry => (
-                  <DropdownMenu.Item
-                    key={entry.path}
-                    className="menu-item"
-                    title={entry.path}
-                    onSelect={() => void openRecentProject(entry)}
-                  >
-                    <span className="check" />
-                    <span className="truncate">{recentLabel(entry)}</span>
-                    <span className="path">{recentFolder(entry.path)}</span>
-                  </DropdownMenu.Item>
+                  <div className="menu-recent-row" key={entry.path}>
+                    <DropdownMenu.Item
+                      className="menu-item menu-recent-open"
+                      title={entry.path}
+                      onSelect={() => void openRecentProject(entry)}
+                    >
+                      <span className="check" />
+                      <span className="truncate">{recentLabel(entry)}</span>
+                      <span className="path">{recentFolder(entry.path)}</span>
+                    </DropdownMenu.Item>
+                    <button
+                      className="recent-remove"
+                      title="Quitar de la lista"
+                      aria-label={`Quitar ${recentLabel(entry)} de recientes`}
+                      onClick={e => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        void removeRecent(entry.path)
+                      }}
+                    >
+                      <X size={11} />
+                    </button>
+                  </div>
                 ))
               )}
               <DropdownMenu.Separator className="menu-sep" />
@@ -192,8 +213,11 @@ export function AppBar(): ReactElement {
         <Item onSelect={() => ui.openDialog('project')}>
           Propiedades del proyecto…
         </Item>
+        <Item disabled={!filePath} onSelect={() => void showProjectInFolder()}>
+          Mostrar proyecto en carpeta
+        </Item>
         <DropdownMenu.Separator className="menu-sep" />
-        <Item onSelect={() => window.close()}>Salir</Item>
+        <Item onSelect={() => api.app.quit()}>Salir</Item>
       </Menu>
 
       <Menu label="Editar">
@@ -370,6 +394,8 @@ export function AppBar(): ReactElement {
           Atajos de teclado
         </Item>
         <Item onSelect={() => ui.openDialog('onboarding')}>Guía rápida</Item>
+        <Item onSelect={() => ui.openDialog('welcome')}>Pantalla de inicio</Item>
+        <Item onSelect={() => void openSampleProject()}>Abrir proyecto de ejemplo</Item>
         <Item onSelect={() => ui.openDialog('about')}>Acerca de LyricSync</Item>
       </Menu>
 
@@ -388,6 +414,7 @@ export function AppBar(): ReactElement {
         <button
           className="icon-btn"
           title="Abrir audio"
+          aria-label="Abrir audio"
           onClick={() => handleMenuCommand('open-audio')}
         >
           <Music size={15} />
@@ -395,6 +422,8 @@ export function AppBar(): ReactElement {
         <button
           className="icon-btn"
           title={ui.presenterOpen ? 'Cerrar presentación' : 'Presentar (F5)'}
+          aria-label={ui.presenterOpen ? 'Cerrar presentación' : 'Abrir presentación'}
+          aria-pressed={ui.presenterOpen}
           onClick={() => {
             if (ui.presenterOpen) closePresenter()
             else void openPresenter()
@@ -406,6 +435,7 @@ export function AppBar(): ReactElement {
         <button
           className="icon-btn"
           title="Pantalla completa de presentación (F11)"
+          aria-label="Pantalla completa de presentación"
           onClick={() => void togglePresenterFullscreen()}
           disabled={!ui.presenterOpen}
         >
@@ -414,6 +444,7 @@ export function AppBar(): ReactElement {
         <button
           className="icon-btn"
           title="Ajustes (Ctrl+,)"
+          aria-label="Ajustes"
           onClick={() => ui.openSettings()}
         >
           <Settings size={15} />

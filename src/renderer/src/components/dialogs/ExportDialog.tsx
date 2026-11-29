@@ -1,5 +1,5 @@
 import { Clipboard, Download } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { ExportFormat } from '../../../../shared/types'
 import { EXPORT_EXT, EXPORT_LABELS, generateFile } from '../../../../core/exporters'
@@ -20,12 +20,46 @@ const FORMATS: ExportFormat[] = [
   'ass'
 ]
 
+const PREFS_KEY = 'lyricsync:export-prefs'
+
+interface ExportPrefs {
+  format: ExportFormat
+  onlySynced: boolean
+  includeWords: boolean
+}
+
+function loadPrefs(): ExportPrefs {
+  const fallback: ExportPrefs = { format: 'srt', onlySynced: false, includeWords: true }
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null') as Partial<ExportPrefs> | null
+    if (!raw) return fallback
+    return {
+      format: FORMATS.includes(raw.format as ExportFormat)
+        ? (raw.format as ExportFormat)
+        : fallback.format,
+      onlySynced: Boolean(raw.onlySynced),
+      includeWords: raw.includeWords === undefined ? true : Boolean(raw.includeWords)
+    }
+  } catch {
+    return fallback
+  }
+}
+
 export function ExportDialog(): ReactElement {
   const project = useProjectStore(s => s.project)
-  const [format, setFormat] = useState<ExportFormat>('srt')
-  const [onlySynced, setOnlySynced] = useState(false)
-  const [includeWords, setIncludeWords] = useState(true)
+  const initial = useMemo(loadPrefs, [])
+  const [format, setFormat] = useState<ExportFormat>(initial.format)
+  const [onlySynced, setOnlySynced] = useState(initial.onlySynced)
+  const [includeWords, setIncludeWords] = useState(initial.includeWords)
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ format, onlySynced, includeWords }))
+    } catch {
+      // localStorage puede estar deshabilitado; no es crítico.
+    }
+  }, [format, onlySynced, includeWords])
 
   const content = useMemo(
     () =>

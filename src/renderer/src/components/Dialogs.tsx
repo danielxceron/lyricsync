@@ -1,11 +1,16 @@
 import {
   AlertTriangle,
   Clock,
+  FilePlus,
+  FolderOpen,
   Headphones,
   Info,
   Keyboard,
   Music,
-  RotateCcw
+  RotateCcw,
+  Search,
+  Sparkles,
+  Upload
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
@@ -16,7 +21,16 @@ import { msToDisplay } from '../../../core/timestamps'
 import { useProjectStore } from '../store/project'
 import { useUiStore } from '../store/ui'
 import { api } from '../lib/api'
-import { applyRecovery } from '../lib/project-actions'
+import {
+  applyRecovery,
+  dismissMissingAudio,
+  newProject,
+  openProject,
+  openRecentProject,
+  openSampleProject,
+  relinkAudio,
+  removeProjectAudio
+} from '../lib/project-actions'
 import { toast } from '../lib/commands'
 import { ModalShell } from './dialogs/ModalShell'
 import { SettingsDialog } from './dialogs/SettingsDialog'
@@ -77,7 +91,155 @@ function OnboardingDialog(): ReactElement {
   )
 }
 
+function WelcomeDialog(): ReactElement {
+  const recent = useUiStore(s => s.recent)
+  const close = (): void => useUiStore.getState().closeDialog('welcome')
+  const run = (fn: () => void | Promise<void>): void => {
+    close()
+    void fn()
+  }
+
+  return (
+    <ModalShell
+      name="welcome"
+      title="LyricSync"
+      subtitle="Sincroniza letras con audio y exporta karaoke por línea, palabra o letra."
+      icon={<Music size={16} color="var(--accent)" />}
+      size="wide"
+      footer={
+        <button className="btn" onClick={() => run(() => useUiStore.getState().openDialog('onboarding'))}>
+          Ver guía rápida
+        </button>
+      }
+    >
+      <div className="welcome-actions">
+        <button className="welcome-card" onClick={() => run(newProject)}>
+          <FilePlus size={17} />
+          <span className="t">Proyecto nuevo</span>
+          <span className="d">Empieza con la letra y el audio</span>
+        </button>
+        <button className="welcome-card" onClick={() => run(openProject)}>
+          <FolderOpen size={17} />
+          <span className="t">Abrir proyecto</span>
+          <span className="d">Archivos .lsproj</span>
+        </button>
+        <button className="welcome-card" onClick={() => run(openSampleProject)}>
+          <Sparkles size={17} />
+          <span className="t">Proyecto de ejemplo</span>
+          <span className="d">Pruébalo sin preparar archivos</span>
+        </button>
+        <button className="welcome-card" onClick={() => run(() => useUiStore.getState().openDialog('importLyrics'))}>
+          <Upload size={17} />
+          <span className="t">Importar letra</span>
+          <span className="d">SRT, LRC, VTT, JSON o texto</span>
+        </button>
+      </div>
+
+      <div className="welcome-recent">
+        <div className="insp-label">Proyectos recientes</div>
+        {recent.length === 0 ? (
+          <div className="hint">Todavía no has abierto ningún proyecto.</div>
+        ) : (
+          recent.slice(0, 6).map(entry => (
+            <button
+              key={entry.path}
+              className="welcome-recent-row"
+              title={entry.path}
+              onClick={() => run(() => openRecentProject(entry))}
+            >
+              <span className="truncate">{entry.name.replace(/\.lsproj$/i, '')}</span>
+              <span className="path truncate">{entry.path}</span>
+            </button>
+          ))
+        )}
+      </div>
+    </ModalShell>
+  )
+}
+
+function UnsavedDialog(): ReactElement {
+  const request = useUiStore(s => s.unsavedRequest)
+  const choose = (choice: 'save' | 'discard' | 'cancel'): void => {
+    useUiStore.getState().resolveUnsaved(choice)
+  }
+
+  return (
+    <ModalShell
+      name="unsaved"
+      title="Cambios sin guardar"
+      subtitle={`Tienes cambios sin guardar. ¿Qué quieres hacer antes de ${request?.action ?? 'continuar'}?`}
+      icon={<AlertTriangle size={16} color="var(--warn)" />}
+      onClose={() => choose('cancel')}
+      footer={
+        <>
+          <button className="btn" onClick={() => choose('cancel')}>
+            Cancelar
+          </button>
+          <button className="btn danger" onClick={() => choose('discard')}>
+            Descartar
+          </button>
+          <button className="btn primary" onClick={() => choose('save')}>
+            Guardar
+          </button>
+        </>
+      }
+    >
+      <div className="hint">
+        Si descartas, el autoguardado de esta sesión también se eliminará.
+      </div>
+    </ModalShell>
+  )
+}
+
+function AudioMissingDialog(): ReactElement {
+  const missing = useUiStore(s => s.missingAudio)
+
+  return (
+    <ModalShell
+      name="audioMissing"
+      title="Audio no encontrado"
+      subtitle="El proyecto apunta a un audio que ya no está en esa ruta."
+      icon={<AlertTriangle size={16} color="var(--warn)" />}
+      onClose={dismissMissingAudio}
+      footer={
+        <>
+          <button className="btn" onClick={dismissMissingAudio}>
+            Mantener ruta
+          </button>
+          <button className="btn danger" onClick={removeProjectAudio}>
+            Quitar audio
+          </button>
+          <button className="btn primary" onClick={() => void relinkAudio()}>
+            <FolderOpen size={12} />
+            Buscar audio…
+          </button>
+        </>
+      }
+    >
+      <div className="insp-card">
+        <div className="kv">
+          <span className="k">Archivo</span>
+          <span className="v truncate" title={missing?.path}>
+            {missing?.name || '—'}
+          </span>
+        </div>
+        <div className="kv">
+          <span className="k">Ruta</span>
+          <span className="v truncate" title={missing?.path}>
+            {missing?.path || '—'}
+          </span>
+        </div>
+      </div>
+      <div className="hint" style={{ marginTop: 9 }}>
+        Busca el audio en su nueva ubicación para conservar la sincronización. La
+        ruta se actualizará en el proyecto.
+      </div>
+    </ModalShell>
+  )
+}
+
 function ShortcutsDialog(): ReactElement {
+  const [query, setQuery] = useState('')
   const rows: { group?: string; label?: string; keys?: string[] }[] = [
     { group: 'Reproducción' },
     { label: 'Reproducir / pausar', keys: ['Espacio'] },
@@ -119,6 +281,16 @@ function ShortcutsDialog(): ReactElement {
     { label: 'Ayuda', keys: ['?'] }
   ]
 
+  const q = query.trim().toLowerCase()
+  const filtered = q
+    ? rows.filter(
+        r =>
+          !r.group &&
+          ((r.label || '').toLowerCase().includes(q) ||
+            (r.keys || []).join(' ').toLowerCase().includes(q))
+      )
+    : rows
+
   return (
     <ModalShell
       name="shortcuts"
@@ -127,8 +299,18 @@ function ShortcutsDialog(): ReactElement {
       icon={<Keyboard size={16} color="var(--accent)" />}
       size="wide"
     >
+      <div className="shortcut-search">
+        <Search size={13} />
+        <input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Buscar por acción o tecla…"
+          aria-label="Buscar atajos"
+          autoFocus
+        />
+      </div>
       <div className="shortcut-grid">
-        {rows.map((r, i) =>
+        {filtered.map((r, i) =>
           r.group ? (
             <div key={i} className="shortcut-group-title">
               {r.group}
@@ -144,6 +326,11 @@ function ShortcutsDialog(): ReactElement {
             </div>
           )
         )}
+        {filtered.length === 0 ? (
+          <div className="hint" style={{ gridColumn: '1 / -1' }}>
+            No hay atajos que coincidan con «{query}».
+          </div>
+        ) : null}
       </div>
     </ModalShell>
   )
@@ -167,7 +354,7 @@ function AboutDialog(): ReactElement {
       <div className="insp-card">
         <div className="kv">
           <span className="k">Versión</span>
-          <span className="v">{info?.version ?? '11.0.0'}</span>
+          <span className="v">{info?.version ?? '11.1.0'}</span>
         </div>
         <div className="kv">
           <span className="k">Electron</span>
@@ -416,7 +603,10 @@ function CalibrationDialog(): ReactElement {
 export function Dialogs(): ReactElement {
   return (
     <>
+      <WelcomeDialog />
       <OnboardingDialog />
+      <UnsavedDialog />
+      <AudioMissingDialog />
       <ShortcutsDialog />
       <AboutDialog />
       <RecoveryDialog />

@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 import type {
@@ -13,6 +14,7 @@ import type {
 } from '../shared/types'
 import { IPC } from '../shared/ipc'
 import type { PresenterManager } from './presenter'
+import { createDemoProject } from './demo'
 
 interface IpcContext {
   getMainWindow: () => BrowserWindow | null
@@ -62,10 +64,17 @@ async function readRecent(): Promise<RecentEntry[]> {
     const raw = await readFile(recentPath(), 'utf8')
     const data = JSON.parse(raw)
     if (!Array.isArray(data)) return []
-    return data.filter(
+    const valid = data.filter(
       (e): e is RecentEntry =>
         e && typeof e.path === 'string' && typeof e.name === 'string'
     )
+    const existing = valid.filter(e => existsSync(e.path))
+    if (existing.length !== valid.length) {
+      await writeFile(recentPath(), JSON.stringify(existing, null, 2), 'utf8').catch(
+        () => {}
+      )
+    }
+    return existing
   } catch {
     return []
   }
@@ -77,6 +86,13 @@ async function addRecent(entry: { path: string; name: string }): Promise<RecentE
     { path: entry.path, name: entry.name, openedAt: Date.now() },
     ...list.filter(e => e.path !== entry.path)
   ].slice(0, 8)
+  await mkdir(dirname(recentPath()), { recursive: true })
+  await writeFile(recentPath(), JSON.stringify(next, null, 2), 'utf8')
+  return next
+}
+
+async function removeRecent(path: string): Promise<RecentEntry[]> {
+  const next = (await readRecent()).filter(e => e.path !== path)
   await mkdir(dirname(recentPath()), { recursive: true })
   await writeFile(recentPath(), JSON.stringify(next, null, 2), 'utf8')
   return next
@@ -270,6 +286,19 @@ export function registerIpc(ctx: IpcContext): void {
     async (_e, entry: { path: string; name: string }): Promise<RecentEntry[]> =>
       addRecent(entry)
   )
+
+  ipcMain.handle(
+    IPC.recentRemove,
+    async (_e, path: string): Promise<RecentEntry[]> => removeRecent(path)
+  )
+
+  ipcMain.handle(IPC.demoCreate, async (): Promise<string | null> => {
+    try {
+      return await createDemoProject()
+    } catch {
+      return null
+    }
+  })
 
   ipcMain.handle(IPC.recentClear, async (): Promise<boolean> => {
     await rm(recentPath(), { force: true }).catch(() => {})

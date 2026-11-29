@@ -5,6 +5,7 @@ import { uid } from '../../../core/id'
 export type SettingsSection = 'sync' | 'latency' | 'appearance' | 'tracks' | 'advanced'
 export type DialogName =
   | 'onboarding'
+  | 'welcome'
   | 'shortcuts'
   | 'about'
   | 'recovery'
@@ -13,12 +14,26 @@ export type DialogName =
   | 'export'
   | 'project'
   | 'importLyrics'
+  | 'audioMissing'
+  | 'unsaved'
 export type ToastKind = 'info' | 'success' | 'error'
+export type ConfirmChoice = 'save' | 'discard' | 'cancel'
+
+export interface ToastAction {
+  label: string
+  run: () => void
+}
 
 export interface Toast {
   id: string
   message: string
   kind: ToastKind
+  action?: ToastAction
+}
+
+export interface UnsavedRequest {
+  action: string
+  resolve: (choice: ConfirmChoice) => void
 }
 
 export interface WordSelection {
@@ -42,6 +57,9 @@ export interface UiStore {
   recoveryProject: Project | null
   recent: RecentEntry[]
   toasts: Toast[]
+  unsavedRequest: UnsavedRequest | null
+  missingAudio: { path: string; name: string } | null
+  lastAutosaveAt: number | null
   revealLineId: string | null
   lineClipboard: Line[]
   presenterOpen: boolean
@@ -64,7 +82,11 @@ export interface UiStore {
   closeDialog: (name: DialogName) => void
   setRecoveryProject: (project: Project | null) => void
   setRecent: (recent: RecentEntry[]) => void
-  toast: (message: string, kind?: ToastKind) => void
+  requestUnsaved: (action: string) => Promise<ConfirmChoice>
+  resolveUnsaved: (choice: ConfirmChoice) => void
+  setMissingAudio: (missing: { path: string; name: string } | null) => void
+  setLastAutosaveAt: (at: number | null) => void
+  toast: (message: string, kind?: ToastKind, action?: ToastAction) => void
   dismissToast: (id: string) => void
   consumeReveal: () => void
   setLineClipboard: (lines: Line[]) => void
@@ -84,6 +106,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
   timelineWidth: 900,
   dialogs: {
     onboarding: false,
+    welcome: false,
     shortcuts: false,
     about: false,
     recovery: false,
@@ -91,11 +114,16 @@ export const useUiStore = create<UiStore>()((set, get) => ({
     settings: false,
     export: false,
     project: false,
-    importLyrics: false
+    importLyrics: false,
+    audioMissing: false,
+    unsaved: false
   },
   recoveryProject: null,
   recent: [],
   toasts: [],
+  unsavedRequest: null,
+  missingAudio: null,
+  lastAutosaveAt: null,
   revealLineId: null,
   lineClipboard: [],
   presenterOpen: false,
@@ -149,13 +177,33 @@ export const useUiStore = create<UiStore>()((set, get) => ({
     set(state => ({ dialogs: { ...state.dialogs, [name]: false } })),
   setRecoveryProject: recoveryProject => set({ recoveryProject }),
   setRecent: recent => set({ recent }),
-  toast: (message, kind = 'info') => {
+  requestUnsaved: action =>
+    new Promise(resolve =>
+      set(state => ({
+        unsavedRequest: { action, resolve },
+        dialogs: { ...state.dialogs, unsaved: true }
+      }))
+    ),
+  resolveUnsaved: choice => {
+    const request = get().unsavedRequest
+    set(state => ({
+      unsavedRequest: null,
+      dialogs: { ...state.dialogs, unsaved: false }
+    }))
+    request?.resolve(choice)
+  },
+  setMissingAudio: missingAudio => set({ missingAudio }),
+  setLastAutosaveAt: lastAutosaveAt => set({ lastAutosaveAt }),
+  toast: (message, kind = 'info', action) => {
     const id = uid('toast')
-    set(state => ({ toasts: [...state.toasts, { id, message, kind }] }))
-    setTimeout(() => {
-      const store = get()
-      store.dismissToast(id)
-    }, 3000)
+    set(state => ({ toasts: [...state.toasts, { id, message, kind, action }] }))
+    setTimeout(
+      () => {
+        const store = get()
+        store.dismissToast(id)
+      },
+      action ? 6000 : 3000
+    )
   },
   dismissToast: id =>
     set(state => ({ toasts: state.toasts.filter(t => t.id !== id) })),

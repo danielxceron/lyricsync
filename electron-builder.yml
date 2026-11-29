@@ -9,6 +9,11 @@ files:
   - build/icon.png
   - package.json
 asar: true
+fileAssociations:
+  - ext: lsproj
+    name: Proyecto LyricSync
+    description: Proyecto de LyricSync
+    role: Editor
 win:
   target:
     - target: nsis
