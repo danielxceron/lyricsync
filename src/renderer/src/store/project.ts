@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type {
   AudioInfo,
+  ColorMode,
   Line,
   Opts,
   Project,
@@ -14,6 +15,13 @@ import { DEFAULT_OPTS, DEFAULT_VIEW, createEmptyProject } from '../../../shared/
 import { uid } from '../../../core/id'
 import { moveRange, resizeRange, splitLineAt } from '../../../core/timeline-math'
 import { ensureLetters } from '../../../core/karaoke'
+import {
+  applyTextTag,
+  findTextTag,
+  normalizeLineTags,
+  normalizeTagColor
+} from '../../../core/colors'
+import type { TextTag } from '../../../core/colors'
 
 const MAX_HISTORY = 120
 
@@ -40,7 +48,12 @@ export interface ProjectStore {
 
   importLines: (lines: Line[]) => void
   setLineText: (id: string, text: string) => void
-  updateLine: (id: string, patch: Partial<Pick<Line, 'text' | 'startMs' | 'endMs'>>) => void
+  setLineColor: (
+    ids: string[],
+    color: string | null,
+    colorMode?: ColorMode
+  ) => void
+  updateLine: (id: string, patch: Partial<Pick<Line, 'startMs' | 'endMs'>>) => void
   setLineTimes: (id: string, startMs: number | null, endMs: number | null) => void
   setLineTimesMany: (
     updates: { id: string; startMs: number | null; endMs: number | null }[],
@@ -70,6 +83,8 @@ export interface ProjectStore {
     endMs?: number | null
   ) => void
   clearSync: (ids: string[]) => void
+  clearWordSync: (lineId: string, wordId: string) => void
+  clearLetterSync: (lineId: string, wordId: string, letterIndex: number) => void
   clearAllSync: () => void
   deleteLines: (ids: string[]) => void
   duplicateLines: (ids: string[], durationMs: number) => string[]
@@ -114,7 +129,9 @@ function normalizeLine(line: Partial<Line>): Line {
               }))
             : undefined
         }))
-      : []
+      : [],
+    color: normalizeTagColor(line.color),
+    colorMode: line.colorMode === 'off' ? 'off' : undefined
   }
 }
 
@@ -136,6 +153,7 @@ export function normalizeProject(input: Partial<Project>): Project {
   const base = createEmptyProject()
   const lines = Array.isArray(input.lines) ? input.lines.map(normalizeLine) : []
   sortLinesByTime(lines)
+  normalizeLineTags(lines)
   return {
     format: 'lyricsync-project',
     version: 1,
@@ -197,7 +215,9 @@ function cloneLine(line: Line): Line {
             endMs: l.endMs ?? null
           }))
         : undefined
-    }))
+    })),
+    color: line.color ?? null,
+    colorMode: line.colorMode
   }
 }
 
@@ -326,6 +346,10 @@ export const useProjectStore = create<ProjectStore>()(
           const line = findLine(lines, id)
           if (!line) return
           const old = line.words
+          const oldTag: TextTag = {
+            color: line.color ?? null,
+            colorMode: line.colorMode ?? 'auto'
+          }
           line.text = text
           const words = text.trim().split(/\s+/).filter(Boolean)
           line.words = words.map((w, i) => ({
@@ -335,6 +359,32 @@ export const useProjectStore = create<ProjectStore>()(
             endMs: old[i]?.endMs ?? null,
             letters: old[i]?.letters
           }))
+          if (!text.trim()) {
+            line.color = null
+            delete line.colorMode
+            return
+          }
+          // Si el nuevo texto ya pertenece a un grupo etiquetado, adopta su
+          // estado; si no, la línea conserva el suyo y lo arrastra al grupo.
+          const group = findTextTag(lines, text, id)
+          const tag: TextTag = group ?? oldTag
+          applyTextTag(lines, text, tag)
+        }),
+
+      setLineColor: (ids, color, colorMode = 'auto') =>
+        mutate(lines => {
+          const selected = new Set(ids)
+          const texts = new Set(
+            lines
+              .filter(l => selected.has(l.id) && l.text.trim())
+              .map(l => l.text)
+          )
+          if (!texts.size) return
+          const tag: TextTag = {
+            color: color ? normalizeTagColor(color) : null,
+            colorMode: color ? 'auto' : colorMode
+          }
+          for (const text of texts) applyTextTag(lines, text, tag)
         }),
 
       updateLine: (id, patch) =>
@@ -498,6 +548,31 @@ export const useProjectStore = create<ProjectStore>()(
           }
         }),
 
+      clearWordSync: (lineId, wordId) =>
+        mutate(lines => {
+          const line = findLine(lines, lineId)
+          const word = line?.words.find(w => w.id === wordId)
+          if (!word) return
+          word.startMs = null
+          word.endMs = null
+          if (word.letters) {
+            for (const l of word.letters) {
+              l.ms = null
+              l.endMs = null
+            }
+          }
+        }),
+
+      clearLetterSync: (lineId, wordId, letterIndex) =>
+        mutate(lines => {
+          const line = findLine(lines, lineId)
+          const word = line?.words.find(w => w.id === wordId)
+          const letter = word?.letters?.[letterIndex]
+          if (!letter) return
+          letter.ms = null
+          letter.endMs = null
+        }),
+
       clearAllSync: () =>
         mutate(lines => {
           for (const line of lines) {
@@ -623,7 +698,8 @@ export const useProjectStore = create<ProjectStore>()(
           text: '',
           startMs: start,
           endMs: start !== null ? start + 1000 : null,
-          words: []
+          words: [],
+          color: null
         }
         mutate(lines => {
           const i = lines.findIndex(l => l.id === id)
@@ -638,7 +714,8 @@ export const useProjectStore = create<ProjectStore>()(
           text: '',
           startMs,
           endMs: startMs !== null ? startMs + 1000 : null,
-          words: []
+          words: [],
+          color: null
         }
         mutate(lines => {
           lines.push(line)
@@ -660,7 +737,22 @@ export const useProjectStore = create<ProjectStore>()(
         mutate(current => {
           const i = current.findIndex(l => l.id === target.id)
           if (i < 0) return
+          const others = current.filter(l => l.id !== target.id)
+          const leftTag: TextTag = findTextTag(others, res.left.text) ?? {
+            color: res.left.color ?? null,
+            colorMode: res.left.colorMode ?? 'auto'
+          }
+          const rightTag: TextTag = findTextTag(others, res.right.text) ?? {
+            color: res.right.color ?? null,
+            colorMode: res.right.colorMode ?? 'auto'
+          }
+          res.left.color = leftTag.color
+          res.left.colorMode = leftTag.colorMode === 'off' ? 'off' : undefined
+          res.right.color = rightTag.color
+          res.right.colorMode = rightTag.colorMode === 'off' ? 'off' : undefined
           current.splice(i, 1, res.left, res.right)
+          applyTextTag(current, res.left.text, leftTag)
+          applyTextTag(current, res.right.text, rightTag)
         })
         return res.right.id
       },

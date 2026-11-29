@@ -6,7 +6,8 @@ import {
   Image,
   RotateCcw,
   SlidersHorizontal,
-  Settings
+  Settings,
+  Tag
 } from 'lucide-react'
 import { useRef } from 'react'
 import type { ReactElement } from 'react'
@@ -222,6 +223,15 @@ function AppearanceSection(): ReactElement {
             <option value="light">Claro</option>
           </select>
         </div>
+      </Section>
+
+      <Section title="Etiquetas de color" icon={<Tag size={11} />}>
+        <OptionRow
+          title="Colorear automáticamente las líneas repetidas"
+          description="Las líneas con el mismo texto comparten color; las únicas quedan sin etiqueta. Los colores manuales tienen prioridad."
+          on={opts.autoColorTags}
+          onChange={v => store.setOpt('autoColorTags', v)}
+        />
       </Section>
     </>
   )

@@ -4,6 +4,32 @@ Todas las novedades relevantes de LyricSync se documentan aquí. El formato sigu
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado
 [SemVer](https://semver.org/lang/es/).
 
+## [11.2.0] - 2026-11-28
+
+### Añadido
+
+- **Etiquetas de color por texto**: al colorear una línea, todas las líneas con
+  el mismo texto reciben el mismo color en la línea de tiempo, las palabras, las
+  letras y el panel de letra.
+- Paleta de 18 colores y opción **Sin color** en el menú contextual de los
+  clips de línea y en el Inspector, con texto legible automático.
+- **Coloreado automático configurable**: las líneas con el mismo texto reciben
+  el mismo color derivado de un hash estable; las líneas únicas quedan sin
+  etiqueta. Se puede desactivar en **Ajustes > Apariencia** y los colores
+  manuales siempre tienen prioridad.
+- **Borrado de sincronización granular**: `Supr` borra solo la letra o palabra
+  seleccionada y, si no hay ninguna, la línea completa. Los menús contextuales de
+  las pistas de palabras y letras ofrecen la misma acción.
+- Acción **Limpiar sincronización de palabra/letra** en los menús del timeline.
+- Avisos con **Deshacer** para cambios de color y borrados de sincronización.
+
+### Cambiado
+
+- El color manual se guarda en cada línea del `.lsproj`; los proyectos anteriores
+  se abren sin etiquetas manuales y conservan el color al copiar, duplicar o
+  dividir líneas. El estado **Automático/Sin color** también se propaga por
+  texto y se guarda con el proyecto.
+
 ## [11.1.0] - 2026-11-28
 
 Versión centrada en proteger el trabajo del usuario y en integrar mejor la app

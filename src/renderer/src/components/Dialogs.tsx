@@ -267,7 +267,7 @@ function ShortcutsDialog(): ReactElement {
     { label: 'Copiar línea', keys: ['Ctrl', 'C'] },
     { label: 'Pegar en el playhead', keys: ['Ctrl', 'V'] },
     { label: 'Eliminar línea', keys: ['Shift', 'Supr'] },
-    { label: 'Borrar sync', keys: ['Supr'] },
+    { label: 'Borrar sync (letra, palabra o línea)', keys: ['Supr'] },
     { label: 'Seleccionar todo', keys: ['Ctrl', 'A'] },
     { group: 'Vista y archivo' },
     { label: 'Zoom', keys: ['+', '−'] },

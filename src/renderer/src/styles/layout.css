@@ -686,6 +686,114 @@
   box-shadow: 0 0 6px rgba(78, 201, 122, 0.6);
 }
 
+.lyric-row.tagged {
+  box-shadow: inset 3px 0 0 0 var(--tag);
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tag) 14%, transparent),
+    transparent 55%
+  );
+}
+.lyric-row.tagged .word-chip.synced {
+  color: var(--text);
+  background: color-mix(in srgb, var(--tag) 26%, var(--bg-3) 74%);
+  border-color: color-mix(in srgb, var(--tag) 55%, var(--border-soft) 45%);
+}
+.lyric-row.tagged .word-chip.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.lyric-row.tagged .letter-chip.synced {
+  color: var(--text);
+  background: color-mix(in srgb, var(--tag) 26%, var(--bg-3) 74%);
+  border-color: color-mix(in srgb, var(--tag) 55%, var(--border-soft) 45%);
+}
+.lyric-row.tagged .letter-chip.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.tag-picker {
+  display: grid;
+  grid-template-columns: repeat(6, 21px);
+  gap: 6px;
+}
+.tag-swatch-btn {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.tag-swatch-btn:hover {
+  transform: scale(1.08);
+}
+.tag-swatch-btn.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.tag-swatch-btn.clear {
+  display: inline-grid;
+  place-items: center;
+  background: var(--bg-3);
+  color: var(--text-mute);
+  box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+.tag-swatch-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+.tag-mode-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+.tag-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  font-size: 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-3);
+  color: var(--text-mute);
+  cursor: pointer;
+}
+.tag-mode-btn:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+.tag-mode-btn.active {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.tag-mode-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.tag-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--text-mute);
+}
+.tag-state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bg-4);
+  box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+
 .lyric-edit {
   width: 100%;
   min-height: 26px;

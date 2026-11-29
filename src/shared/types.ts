@@ -1,5 +1,7 @@
 export type Mode = 'line' | 'word' | 'letter' | 'manual'
 export type Theme = 'dark' | 'light'
+/** Automático = color derivado del texto; off = exclusión explícita. */
+export type ColorMode = 'auto' | 'off'
 export type TrackId = 'audio' | 'lines' | 'words' | 'letters'
 export type ExportFormat =
   | 'srt'
@@ -30,6 +32,10 @@ export interface Line {
   startMs: number | null
   endMs: number | null
   words: Word[]
+  /** Etiqueta de color compartida por todas las líneas con el mismo texto. */
+  color?: string | null
+  /** `off` excluye el texto del coloreado automático. Ausente = automático. */
+  colorMode?: ColorMode
 }
 
 export interface Opts {
@@ -43,6 +49,8 @@ export interface Opts {
   followPlayhead: boolean
   theme: Theme
   background: string
+  /** Colorea automáticamente los textos que se repiten. */
+  autoColorTags: boolean
 }
 
 export interface TimelineView {
@@ -147,7 +155,8 @@ export const DEFAULT_OPTS: Opts = {
   snap: true,
   followPlayhead: true,
   theme: 'dark',
-  background: ''
+  background: '',
+  autoColorTags: true
 }
 
 export const DEFAULT_VIEW: TimelineView = {

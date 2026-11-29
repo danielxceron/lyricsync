@@ -519,6 +519,49 @@
   background: #45454f;
 }
 
+/* Etiquetas de color compartidas por texto */
+.clip.tagged {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tag) 78%, white 22%),
+    color-mix(in srgb, var(--tag) 86%, black 14%)
+  );
+  border-color: color-mix(in srgb, var(--tag) 55%, white 45%);
+  color: var(--tag-fg);
+}
+.clip.tagged.active {
+  filter: brightness(1.12);
+}
+.word-clip.tagged {
+  background: color-mix(in srgb, var(--tag) 28%, #14141a 72%);
+  border-color: color-mix(in srgb, var(--tag) 58%, #14141a 42%);
+  color: #fff;
+}
+.word-clip.tagged:hover {
+  background: color-mix(in srgb, var(--tag) 38%, #14141a 62%);
+}
+.word-clip.tagged.selected {
+  background: var(--accent);
+  border-color: var(--accent-2);
+  color: #fff;
+}
+.letter-mark.tagged {
+  background: var(--tag);
+}
+.letter-mark.tagged.selected {
+  background: #fff;
+}
+.letter-chip-tl.tagged {
+  background: color-mix(in srgb, var(--tag) 30%, var(--bg-4) 70%);
+  color: var(--text);
+}
+.letter-chip-tl.tagged:hover {
+  background: color-mix(in srgb, var(--tag) 42%, var(--bg-4) 58%);
+}
+.letter-chip-tl.tagged.selected {
+  background: var(--accent);
+}
+
 /* Playhead */
 .ph-handle {
   position: absolute;

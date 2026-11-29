@@ -1,7 +1,7 @@
 {
   "name": "lyricsync-desktop",
   "productName": "LyricSync",
-  "version": "11.1.0",
+  "version": "11.2.0",
   "description": "Editor de escritorio para sincronizar letras con audio: karaoke por línea, palabra y letra, con timeline multipista.",
   "author": {
     "name": "Daniel Cerón Claros",

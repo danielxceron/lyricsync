@@ -1,5 +1,8 @@
 import * as ContextMenu from '@radix-ui/react-context-menu'
 import {
+  Ban,
+  Check,
+  ChevronRight,
   ClipboardPaste,
   Clock,
   Copy,
@@ -11,6 +14,7 @@ import {
   Music,
   Plus,
   Scissors,
+  Tag,
   ZoomIn,
   ZoomOut
 } from 'lucide-react'
@@ -22,6 +26,7 @@ import type {
 } from 'react'
 import type { Line, TrackId, Word } from '../../../../shared/types'
 import { effectiveWordEnd, findActiveLineIdx } from '../../../../core/karaoke'
+import { TAG_COLORS, normalizeTagColor, readableTextColor, resolveLineTags } from '../../../../core/colors'
 import { msToDisplay, msToShort } from '../../../../core/timestamps'
 import { audioEngine } from '../../../../core/audio-engine'
 import {
@@ -41,11 +46,15 @@ import { useTransportStore } from '../../store/transport'
 import { useUiStore } from '../../store/ui'
 import { seekTo } from '../../lib/audio-actions'
 import {
+  clearLetterSyncAt,
+  clearLineSyncAt,
+  clearWordSyncAt,
   copySelectedLines,
   deleteSelected,
   duplicateSelected,
   pasteLinesAt,
   setEndAtPlayhead,
+  setLineColorAt,
   setStartAtPlayhead,
   splitAtPlayhead,
   toast,
@@ -100,9 +109,28 @@ export function Timeline(): ReactElement {
 
   const pps = project.view.pxPerSecond
   const opts = project.opts
+  const tagColors = useMemo(
+    () => resolveLineTags(project.lines, opts.autoColorTags),
+    [project.lines, opts.autoColorTags]
+  )
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrollSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const laneMenuMs = useRef(0)
+  const [wordMenu, setWordMenu] = useState<{
+    lineId: string
+    wordId: string
+  } | null>(null)
+  const [letterMenu, setLetterMenu] = useState<{
+    lineId: string
+    wordId: string
+    letterIndex: number
+  } | null>(null)
+  const wordMenuRef = useRef<{ lineId: string; wordId: string } | null>(null)
+  const letterMenuRef = useRef<{
+    lineId: string
+    wordId: string
+    letterIndex: number
+  } | null>(null)
   const [viewportW, setViewportW] = useState(1200)
   const [scrollLeft, setScrollLeft] = useState(() =>
     msToPx(project.view.scrollMs, pps)
@@ -175,6 +203,7 @@ export function Timeline(): ReactElement {
   }
 
   const seekAt = (clientX: number): void => {
+    useUiStore.getState().clearWordSelection()
     const ms = msFromClientX(clientX)
     const limit = durationMs > 0 ? durationMs : totalMs
     seekTo(Math.max(0, Math.min(limit, ms)))
@@ -331,6 +360,7 @@ export function Timeline(): ReactElement {
     if (additive) ui.toggleLine(line.id)
     else if (!ui.selection.includes(line.id)) ui.selectLine(line.id)
     ui.setActiveLine(line.id)
+    ui.clearWordSelection()
     // Seleccionar desde el propio timeline no debe desplazar el carril.
     ui.consumeReveal()
 
@@ -425,6 +455,7 @@ export function Timeline(): ReactElement {
     line: Line,
     edge: 'start' | 'end'
   ): void => {
+    if (e.button !== 0) return
     if (line.startMs === null) return
     e.stopPropagation()
     e.preventDefault()
@@ -465,6 +496,7 @@ export function Timeline(): ReactElement {
     word: Word,
     endMs: number
   ): void => {
+    if (e.button !== 0) return
     if (word.startMs === null) return
     e.stopPropagation()
     e.preventDefault()
@@ -522,6 +554,7 @@ export function Timeline(): ReactElement {
     edge: 'start' | 'end',
     endMs: number
   ): void => {
+    if (e.button !== 0) return
     if (word.startMs === null) return
     e.stopPropagation()
     e.preventDefault()
@@ -573,6 +606,7 @@ export function Timeline(): ReactElement {
     index: number,
     ms: number
   ): void => {
+    if (e.button !== 0) return
     e.stopPropagation()
     e.preventDefault()
     const ui = useUiStore.getState()
@@ -598,6 +632,83 @@ export function Timeline(): ReactElement {
     ui.consumeReveal()
   }
 
+  const colorMenu = (line: Line): ReactElement => {
+    const manual = normalizeTagColor(line.color)
+    const isOff = !manual && line.colorMode === 'off'
+    const effective = tagColors.get(line.id) ?? null
+    return (
+      <ContextMenu.Sub>
+        <ContextMenu.SubTrigger
+          className="menu-item menu-sub-trigger"
+          disabled={!line.text.trim()}
+        >
+          <span className="check">
+            {effective ? (
+              <Tag size={12} style={{ color: effective }} />
+            ) : isOff ? (
+              <Ban size={12} />
+            ) : null}
+          </span>
+          <span>Etiqueta de color</span>
+          <ChevronRight size={12} className="sub-chevron" />
+        </ContextMenu.SubTrigger>
+        <ContextMenu.Portal>
+          <ContextMenu.SubContent
+            className="menu-content menu-sub-content menu-color-content"
+            sideOffset={6}
+            alignOffset={-4}
+          >
+            <div className="menu-color-grid">
+              {TAG_COLORS.map(c => {
+                const active = manual === c.value.toLowerCase()
+                return (
+                  <ContextMenu.Item
+                    key={c.id}
+                    className={`menu-color-cell ${active ? 'active' : ''}`}
+                    title={c.name}
+                    style={{
+                      background: c.value,
+                      color: readableTextColor(c.value)
+                    }}
+                    onSelect={() => {
+                      selectForMenu(line)
+                      setLineColorAt(line.id, c.value)
+                    }}
+                  >
+                    {active ? <Check size={12} /> : null}
+                  </ContextMenu.Item>
+                )
+              })}
+            </div>
+            <ContextMenu.Separator className="menu-sep" />
+            <ContextMenu.Item
+              className="menu-item"
+              onSelect={() => {
+                selectForMenu(line)
+                setLineColorAt(line.id, null, 'auto')
+              }}
+            >
+              <span className="check">
+                {!manual && !isOff ? <Check size={12} /> : null}
+              </span>
+              <span>Automático</span>
+            </ContextMenu.Item>
+            <ContextMenu.Item
+              className="menu-item"
+              onSelect={() => {
+                selectForMenu(line)
+                setLineColorAt(line.id, null, 'off')
+              }}
+            >
+              <span className="check">{isOff ? <Check size={12} /> : null}</span>
+              <span>Sin color</span>
+            </ContextMenu.Item>
+          </ContextMenu.SubContent>
+        </ContextMenu.Portal>
+      </ContextMenu.Sub>
+    )
+  }
+
   const addLineAt = (ms: number): void => {
     const store = useProjectStore.getState()
     const id = store.addLine(Math.round(ms))
@@ -616,14 +727,24 @@ export function Timeline(): ReactElement {
     const left = msToPx(start, pps)
     const width = Math.max(3, msToPx(Math.max(0, end - start), pps))
     const selected = selection.includes(line.id)
+    const tag = tagColors.get(line.id) ?? null
     return (
       <ContextMenu.Root key={line.id}>
         <ContextMenu.Trigger asChild>
           <div
             className={`clip ${selected ? 'selected' : ''} ${
               line.id === liveId ? 'active' : ''
-            }`}
-            style={{ left, width }}
+            } ${tag ? 'tagged' : ''}`}
+            style={{
+              left,
+              width,
+              ...(tag
+                ? ({
+                    '--tag': tag,
+                    '--tag-fg': readableTextColor(tag)
+                  } as CSSProperties)
+                : {})
+            }}
             onPointerDown={e => onClipDown(e, line)}
             onDoubleClick={e => {
               e.stopPropagation()
@@ -701,11 +822,13 @@ export function Timeline(): ReactElement {
               <Copy size={12} />
               Copiar línea
             </ContextMenu.Item>
+            {colorMenu(line)}
             <ContextMenu.Item
               className="menu-item"
-              onSelect={() =>
-                useProjectStore.getState().clearSync([line.id])
-              }
+              onSelect={() => {
+                selectForMenu(line)
+                clearLineSyncAt(line.id)
+              }}
             >
               Limpiar sincronización
             </ContextMenu.Item>
@@ -740,13 +863,30 @@ export function Timeline(): ReactElement {
         const width = Math.max(3, msToPx(Math.max(0, end - word.startMs), pps))
         const selected =
           selectedWord?.lineId === line.id && selectedWord.wordId === word.id
+        const tag = tagColors.get(line.id) ?? null
         wordClips.push(
           <div
             key={'w' + word.id}
-            className={`word-clip synced ${selected ? 'selected' : ''}`}
-            style={{ left, width }}
+            className={`word-clip synced ${selected ? 'selected' : ''} ${
+              tag ? 'tagged' : ''
+            }`}
+            style={{
+              left,
+              width,
+              ...(tag
+                ? ({
+                    '--tag': tag,
+                    '--tag-fg': readableTextColor(tag)
+                  } as CSSProperties)
+                : {})
+            }}
             title={`${word.word} · ${msToDisplay(word.startMs)}`}
             onPointerDown={e => onWordDown(e, line, word, end)}
+            onContextMenu={() => {
+              wordMenuRef.current = { lineId: line.id, wordId: word.id }
+              setWordMenu({ lineId: line.id, wordId: word.id })
+              useUiStore.getState().selectWord(line.id, word.id)
+            }}
           >
             {width > 28 ? word.word : ''}
             {width >= 16 ? (
@@ -777,14 +917,37 @@ export function Timeline(): ReactElement {
             selectedWord?.lineId === line.id &&
             selectedWord.wordId === word.id &&
             selectedWord.letterIndex === i
+          const tag = tagColors.get(line.id) ?? null
+          const tagStyle = tag
+            ? ({
+                '--tag': tag,
+                '--tag-fg': readableTextColor(tag)
+              } as CSSProperties)
+            : {}
+          const openLetterMenu = (): void => {
+            letterMenuRef.current = {
+              lineId: line.id,
+              wordId: word.id,
+              letterIndex: i
+            }
+            setLetterMenu({
+              lineId: line.id,
+              wordId: word.id,
+              letterIndex: i
+            })
+            useUiStore.getState().selectWord(line.id, word.id, i)
+          }
           if (pps >= 240) {
             letterMarks.push(
               <div
                 key={`l${word.id}-${i}`}
-                className={`letter-chip-tl ${selected ? 'selected' : ''}`}
-                style={{ left, color: selected ? '#fff' : undefined }}
+                className={`letter-chip-tl ${selected ? 'selected' : ''} ${
+                  tag ? 'tagged' : ''
+                }`}
+                style={{ left, ...tagStyle, ...(selected ? { color: '#fff' } : {}) }}
                 title={`${letter.ch} · ${msToDisplay(letter.ms)}`}
                 onPointerDown={e => onLetterDown(e, line, word, i, letter.ms!)}
+                onContextMenu={openLetterMenu}
               >
                 {letter.ch === ' ' ? '␣' : letter.ch}
               </div>
@@ -793,10 +956,13 @@ export function Timeline(): ReactElement {
             letterMarks.push(
               <div
                 key={`l${word.id}-${i}`}
-                className={`letter-mark ${selected ? 'selected' : ''}`}
-                style={{ left }}
+                className={`letter-mark ${selected ? 'selected' : ''} ${
+                  tag ? 'tagged' : ''
+                }`}
+                style={{ left, ...tagStyle }}
                 title={`${letter.ch} · ${msToDisplay(letter.ms)}`}
                 onPointerDown={e => onLetterDown(e, line, word, i, letter.ms!)}
+                onContextMenu={openLetterMenu}
               />
             )
           }
@@ -1116,15 +1282,58 @@ export function Timeline(): ReactElement {
               <span style={{ width: 11 }} />,
               '#7a8cff'
             )}
-            <div
-              className="tl-lane words"
-              style={laneStyle}
-              onPointerDown={e => {
-                if (e.button === 0) seekAt(e.clientX)
+            <ContextMenu.Root
+              onOpenChange={open => {
+                if (!open) {
+                  wordMenuRef.current = null
+                  setWordMenu(null)
+                }
               }}
             >
-              {!isCollapsed('words') ? wordClips : null}
-            </div>
+              <ContextMenu.Trigger asChild>
+                <div
+                  className="tl-lane words"
+                  style={laneStyle}
+                  onPointerDown={e => {
+                    if (e.button === 0) seekAt(e.clientX)
+                  }}
+                  onContextMenu={e => {
+                    if (!wordMenuRef.current) e.preventDefault()
+                  }}
+                >
+                  {!isCollapsed('words') ? wordClips : null}
+                </div>
+              </ContextMenu.Trigger>
+              <ContextMenu.Portal>
+                <ContextMenu.Content className="menu-content">
+                  {wordMenu
+                    ? (() => {
+                        const line = project.lines.find(
+                          l => l.id === wordMenu.lineId
+                        )
+                        if (!line) return null
+                        return (
+                          <>
+                            <ContextMenu.Item
+                              className="menu-item"
+                              onSelect={() =>
+                                clearWordSyncAt(
+                                  wordMenu.lineId,
+                                  wordMenu.wordId
+                                )
+                              }
+                            >
+                              Limpiar sincronización de palabra
+                            </ContextMenu.Item>
+                            <ContextMenu.Separator className="menu-sep" />
+                            {colorMenu(line)}
+                          </>
+                        )
+                      })()
+                    : null}
+                </ContextMenu.Content>
+              </ContextMenu.Portal>
+            </ContextMenu.Root>
           </div>
 
           {/* Letras */}
@@ -1139,15 +1348,59 @@ export function Timeline(): ReactElement {
               <span style={{ width: 11 }} />,
               '#ffb020'
             )}
-            <div
-              className="tl-lane letters"
-              style={laneStyle}
-              onPointerDown={e => {
-                if (e.button === 0) seekAt(e.clientX)
+            <ContextMenu.Root
+              onOpenChange={open => {
+                if (!open) {
+                  letterMenuRef.current = null
+                  setLetterMenu(null)
+                }
               }}
             >
-              {!isCollapsed('letters') ? letterMarks : null}
-            </div>
+              <ContextMenu.Trigger asChild>
+                <div
+                  className="tl-lane letters"
+                  style={laneStyle}
+                  onPointerDown={e => {
+                    if (e.button === 0) seekAt(e.clientX)
+                  }}
+                  onContextMenu={e => {
+                    if (!letterMenuRef.current) e.preventDefault()
+                  }}
+                >
+                  {!isCollapsed('letters') ? letterMarks : null}
+                </div>
+              </ContextMenu.Trigger>
+              <ContextMenu.Portal>
+                <ContextMenu.Content className="menu-content">
+                  {letterMenu
+                    ? (() => {
+                        const line = project.lines.find(
+                          l => l.id === letterMenu.lineId
+                        )
+                        if (!line) return null
+                        return (
+                          <>
+                            <ContextMenu.Item
+                              className="menu-item"
+                              onSelect={() =>
+                                clearLetterSyncAt(
+                                  letterMenu.lineId,
+                                  letterMenu.wordId,
+                                  letterMenu.letterIndex
+                                )
+                              }
+                            >
+                              Limpiar sincronización de letra
+                            </ContextMenu.Item>
+                            <ContextMenu.Separator className="menu-sep" />
+                            {colorMenu(line)}
+                          </>
+                        )
+                      })()
+                    : null}
+                </ContextMenu.Content>
+              </ContextMenu.Portal>
+            </ContextMenu.Root>
           </div>
 
           {!project.lines.length && !durationMs ? (

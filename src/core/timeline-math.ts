@@ -213,14 +213,18 @@ export function splitLineAt(
     text: leftWords.map(w => w.word).join(' '),
     startMs: start,
     endMs: ms,
-    words: leftWords.map(w => ({ ...w }))
+    words: leftWords.map(w => ({ ...w })),
+    color: line.color ?? null,
+    colorMode: line.colorMode
   }
   const right: Line = {
     id: uid('l'),
     text: rightWords.map(w => w.word).join(' '),
     startMs: ms,
     endMs: end,
-    words: rightWords.map(w => ({ ...w }))
+    words: rightWords.map(w => ({ ...w })),
+    color: line.color ?? null,
+    colorMode: line.colorMode
   }
   return { left, right }
 }

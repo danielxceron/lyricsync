@@ -1,5 +1,7 @@
 import { audioEngine } from '../../../core/audio-engine'
 import { msToDisplay } from '../../../core/timestamps'
+import { tagColorName } from '../../../core/colors'
+import type { ColorMode } from '../../../shared/types'
 import { useProjectStore } from '../store/project'
 import { useTransportStore } from '../store/transport'
 import { useUiStore } from '../store/ui'
@@ -112,9 +114,92 @@ export function setEndAtPlayhead(): void {
   toast('Fin: ' + msToDisplay(ms), 'success')
 }
 
+function undoToast(message: string): void {
+  toast(message, 'success', {
+    label: 'Deshacer',
+    run: () => useProjectStore.getState().undo()
+  })
+}
+
+export function clearLineSyncAt(lineId: string): void {
+  useProjectStore.getState().clearSync([lineId])
+  undoToast('Sincronización de línea borrada')
+}
+
+export function clearWordSyncAt(lineId: string, wordId: string): void {
+  const ps = useProjectStore.getState()
+  const line = ps.project.lines.find(l => l.id === lineId)
+  const word = line?.words.find(w => w.id === wordId)
+  if (!line || !word) return
+  const hasSync =
+    word.startMs != null ||
+    word.endMs != null ||
+    (word.letters?.some(l => l.ms != null || l.endMs != null) ?? false)
+  if (!hasSync) {
+    toast('La palabra no tiene sincronización')
+    return
+  }
+  ps.clearWordSync(lineId, wordId)
+  undoToast('Sincronización de palabra borrada')
+}
+
+export function clearLetterSyncAt(
+  lineId: string,
+  wordId: string,
+  letterIndex: number
+): void {
+  const ps = useProjectStore.getState()
+  const line = ps.project.lines.find(l => l.id === lineId)
+  const word = line?.words.find(w => w.id === wordId)
+  const letter = word?.letters?.[letterIndex]
+  if (!line || !word || !letter || (letter.ms == null && letter.endMs == null)) {
+    toast('La letra no tiene sincronización')
+    return
+  }
+  ps.clearLetterSync(lineId, wordId, letterIndex)
+  undoToast('Sincronización de letra borrada')
+}
+
+export function setLineColorAt(
+  ids: string | string[],
+  color: string | null,
+  colorMode: ColorMode = 'auto'
+): void {
+  const ps = useProjectStore.getState()
+  const list = Array.isArray(ids) ? ids : [ids]
+  const lines = ps.project.lines.filter(
+    l => list.includes(l.id) && l.text.trim()
+  )
+  if (!lines.length) return
+  ps.setLineColor(list, color, colorMode)
+  if (!color) {
+    undoToast(
+      colorMode === 'off'
+        ? 'Texto excluido del color automático'
+        : 'Color automático restaurado'
+    )
+    return
+  }
+  const name = tagColorName(color)
+  undoToast(`Etiqueta ${name ?? 'de color'} aplicada`)
+}
+
 export function clearSelectedSync(): void {
   const ps = useProjectStore.getState()
   const ui = useUiStore.getState()
+  const sw = ui.selectedWord
+  if (sw) {
+    const line = ps.project.lines.find(l => l.id === sw.lineId)
+    const word = line?.words.find(w => w.id === sw.wordId)
+    if (line && word) {
+      if (sw.letterIndex !== undefined) {
+        clearLetterSyncAt(sw.lineId, sw.wordId, sw.letterIndex)
+      } else {
+        clearWordSyncAt(sw.lineId, sw.wordId)
+      }
+      return
+    }
+  }
   const ids = ui.selection.length
     ? ui.selection
     : ui.activeLineId
@@ -125,10 +210,7 @@ export function clearSelectedSync(): void {
     return
   }
   ps.clearSync(ids)
-  toast('Sincronizacion borrada', 'success', {
-    label: 'Deshacer',
-    run: () => useProjectStore.getState().undo()
-  })
+  undoToast('Sincronización borrada')
 }
 
 export function deleteSelected(): void {

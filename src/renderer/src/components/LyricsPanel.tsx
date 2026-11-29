@@ -7,9 +7,10 @@ import {
   X
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactElement } from 'react'
+import type { CSSProperties, ReactElement } from 'react'
 import type { Line } from '../../../shared/types'
 import { findActiveLineIdx } from '../../../core/karaoke'
+import { readableTextColor, resolveLineTags } from '../../../core/colors'
 import { audioEngine } from '../../../core/audio-engine'
 import { msToDisplay, msToShort } from '../../../core/timestamps'
 import { useProjectStore } from '../store/project'
@@ -37,6 +38,10 @@ export function LyricsPanel(): ReactElement {
   const mode = useUiStore(s => s.mode)
   const resyncMode = useUiStore(s => s.resyncMode)
   const autoScroll = project.opts.autoScroll
+  const tagColors = useMemo(
+    () => resolveLineTags(project.lines, project.opts.autoColorTags),
+    [project.lines, project.opts.autoColorTags]
+  )
   const [query, setQuery] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -220,6 +225,7 @@ export function LyricsPanel(): ReactElement {
               selectedWord && selectedWord.lineId === line.id
                 ? selectedWord
                 : null
+            const tag = tagColors.get(line.id) ?? null
 
             return (
               <div
@@ -227,7 +233,17 @@ export function LyricsPanel(): ReactElement {
                 data-line={line.id}
                 className={`lyric-row ${isSelected ? 'selected' : ''} ${
                   isLive ? 'active' : ''
-                } ${line.startMs === null ? 'unsynced' : ''}`}
+                } ${line.startMs === null ? 'unsynced' : ''} ${
+                  tag ? 'tagged' : ''
+                }`}
+                style={
+                  tag
+                    ? ({
+                        '--tag': tag,
+                        '--tag-fg': readableTextColor(tag)
+                      } as CSSProperties)
+                    : undefined
+                }
                 onClick={e => handleRowClick(e, line)}
                 onDoubleClick={() => startEdit(line)}
                 title={line.text || '(línea vacía)'}

@@ -23,6 +23,10 @@ habituales.
   snap, ripple, loop A/B y desplazamiento del playhead.
 - **Sincronización en tres niveles**: marca líneas completas, después palabras y
   finalmente letras individuales.
+- **Etiquetas de color**: paleta de 18 colores compartida por texto exacto.
+  Las líneas repetidas se colorean automáticamente (configurable en Ajustes) y
+  los colores manuales tienen prioridad; `Supr` borra solo la letra, palabra o
+  línea seleccionada.
 - **Vista previa 16:9** integrada y **ventana de presentación** para un segundo
   monitor, con pantalla completa.
 - **Inspector contextual** para editar texto, tiempos y duración de la selección.
@@ -57,9 +61,9 @@ habituales.
 Descarga la última versión desde
 [**Releases**](https://github.com/danielxceron/lyricsync/releases):
 
-- `LyricSync-11.1.0-x64.exe` — instalador NSIS por usuario; permite elegir la
+- `LyricSync-11.2.0-x64.exe` — instalador NSIS por usuario; permite elegir la
   carpeta de instalación y asocia los archivos `.lsproj`.
-- `LyricSync-11.1.0-portable.exe` — ejecutable portable, sin instalación. No
+- `LyricSync-11.2.0-portable.exe` — ejecutable portable, sin instalación. No
   registra la asociación de `.lsproj`.
 
 Requisitos: **Windows 10/11 x64**.
@@ -263,9 +267,9 @@ npm run package
 
 Genera en `release/`:
 
-- `LyricSync-11.1.0-x64.exe` — instalador NSIS (por usuario, permite elegir
+- `LyricSync-11.2.0-x64.exe` — instalador NSIS (por usuario, permite elegir
   carpeta y asocia `.lsproj`).
-- `LyricSync-11.1.0-portable.exe` — ejecutable portable.
+- `LyricSync-11.2.0-portable.exe` — ejecutable portable.
 
 El icono de la app está en `build/icon.png` (512×512). El `asar` está activado.
 Los binarios no están firmados; consulta el aviso de SmartScreen en

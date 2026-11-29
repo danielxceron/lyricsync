@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'vitest'
 import { createEmptyProject } from '../../../shared/types'
-import type { Line, Project } from '../../../shared/types'
+import type { Line, Opts, Project } from '../../../shared/types'
 import { useProjectStore, normalizeProject } from './project'
 
 function makeLine(over: Partial<Line> = {}): Line {
@@ -22,7 +22,9 @@ function makeLine(over: Partial<Line> = {}): Line {
         ]
       },
       { id: 'w2', word: 'dos', startMs: 2000, endMs: 2500 }
-    ]
+    ],
+    color: over.color ?? null,
+    colorMode: over.colorMode
   }
 }
 
@@ -317,4 +319,228 @@ test('pegar es un solo paso de deshacer', () => {
     useProjectStore.getState().project.lines.map(l => l.id),
     ['l1']
   )
+})
+
+test('setLineColor propaga el color a las líneas con el mismo texto exacto', () => {
+  seed([
+    makeLine({ id: 'a', text: 'Coro' }),
+    makeLine({ id: 'b', text: 'Coro' }),
+    makeLine({ id: 'c', text: 'coro' })
+  ])
+  useProjectStore.getState().setLineColor(['a'], '#E5484D')
+
+  const lines = useProjectStore.getState().project.lines
+  assert.deepEqual(
+    lines.map(l => l.color),
+    ['#e5484d', '#e5484d', null]
+  )
+})
+
+test('setLineColor con null quita la etiqueta del grupo', () => {
+  seed([
+    makeLine({ id: 'a', text: 'Coro', color: '#e5484d' }),
+    makeLine({ id: 'b', text: 'Coro', color: '#e5484d' })
+  ])
+  useProjectStore.getState().setLineColor(['a'], null)
+
+  assert.deepEqual(
+    useProjectStore.getState().project.lines.map(l => l.color),
+    [null, null]
+  )
+})
+
+test('editar el texto adopta el color del grupo existente', () => {
+  seed([
+    makeLine({ id: 'a', text: 'Coro', color: '#e5484d' }),
+    makeLine({ id: 'b', text: 'Verso' })
+  ])
+  useProjectStore.getState().setLineText('b', 'Coro')
+
+  assert.deepEqual(
+    useProjectStore.getState().project.lines.map(l => l.color),
+    ['#e5484d', '#e5484d']
+  )
+})
+
+test('editar el texto arrastra el color de la línea a un texto nuevo', () => {
+  seed([
+    makeLine({ id: 'a', text: 'Coro', color: '#e5484d' }),
+    makeLine({ id: 'b', text: 'Verso' }),
+    makeLine({ id: 'c', text: 'Puente' })
+  ])
+  useProjectStore.getState().setLineColor(['b'], '#0d99ff')
+  useProjectStore.getState().setLineText('b', 'Estribillo')
+
+  const lines = useProjectStore.getState().project.lines
+  const byId = new Map(lines.map(l => [l.id, l]))
+  assert.equal(byId.get('b')?.color, '#0d99ff')
+  assert.equal(byId.get('a')?.color, '#e5484d')
+  assert.equal(byId.get('c')?.color, null)
+})
+
+test('editar el texto adopta el estado automático del grupo existente', () => {
+  seed([
+    makeLine({ id: 'a', text: 'Coro' }),
+    makeLine({ id: 'b', text: 'Verso' })
+  ])
+  useProjectStore.getState().setLineColor(['b'], '#0d99ff')
+  useProjectStore.getState().setLineText('b', 'Coro')
+
+  const lines = useProjectStore.getState().project.lines
+  assert.deepEqual(
+    lines.map(l => l.color),
+    [null, null]
+  )
+})
+
+test('setLineColor con off excluye el texto del color automático', () => {
+  seed([
+    makeLine({ id: 'a', text: 'Coro' }),
+    makeLine({ id: 'b', text: 'Coro' })
+  ])
+  useProjectStore.getState().setLineColor(['a'], null, 'off')
+
+  const lines = useProjectStore.getState().project.lines
+  assert.deepEqual(
+    lines.map(l => [l.color, l.colorMode]),
+    [
+      [null, 'off'],
+      [null, 'off']
+    ]
+  )
+})
+
+test('setLineColor con color manual limpia la exclusión del grupo', () => {
+  seed([
+    makeLine({ id: 'a', text: 'Coro', colorMode: 'off' }),
+    makeLine({ id: 'b', text: 'Coro', colorMode: 'off' })
+  ])
+  useProjectStore.getState().setLineColor(['a'], '#e5484d')
+
+  assert.deepEqual(
+    useProjectStore.getState().project.lines.map(l => [l.color, l.colorMode]),
+    [
+      ['#e5484d', undefined],
+      ['#e5484d', undefined]
+    ]
+  )
+})
+
+test('setLineColor sin color restaura el modo automático', () => {
+  seed([makeLine({ id: 'a', text: 'Coro', color: '#e5484d' })])
+  useProjectStore.getState().setLineColor(['a'], null, 'auto')
+
+  const line = useProjectStore.getState().project.lines[0]
+  assert.equal(line.color, null)
+  assert.equal(line.colorMode, undefined)
+})
+
+test('normalizeProject unifica colores por texto y limpia líneas vacías', () => {
+  const project = normalizeProject({
+    ...createEmptyProject(),
+    lines: [
+      makeLine({ id: 'a', text: 'Coro', color: '#e5484d', startMs: 1000 }),
+      makeLine({ id: 'b', text: 'Coro', color: '#30a46c', startMs: 2000 }),
+      makeLine({ id: 'c', text: '', color: '#0d99ff', startMs: 3000 })
+    ]
+  })
+
+  assert.deepEqual(
+    project.lines.map(l => l.color),
+    ['#e5484d', '#e5484d', null]
+  )
+})
+
+test('normalizeProject conserva la exclusión y activa el color automático', () => {
+  const base = createEmptyProject()
+  const oldOpts: Partial<Opts> = { ...base.opts }
+  delete oldOpts.autoColorTags
+  const project = normalizeProject({
+    ...base,
+    opts: oldOpts as Opts,
+    lines: [
+      makeLine({ id: 'a', text: 'Coro', colorMode: 'off', startMs: 1000 }),
+      makeLine({ id: 'b', text: 'Coro', startMs: 2000 }),
+      makeLine({ id: 'c', text: 'Verso', startMs: 3000 })
+    ]
+  })
+
+  assert.equal(project.opts.autoColorTags, true)
+  assert.deepEqual(
+    project.lines.map(l => [l.color, l.colorMode ?? 'auto']),
+    [
+      [null, 'off'],
+      [null, 'off'],
+      [null, 'auto']
+    ]
+  )
+})
+
+test('la opción autoColorTags se guarda por proyecto', () => {
+  seed([makeLine()])
+  useProjectStore.getState().setOpt('autoColorTags', false)
+  assert.equal(
+    useProjectStore.getState().project.opts.autoColorTags,
+    false
+  )
+  useProjectStore.getState().setOpt('autoColorTags', true)
+  assert.equal(useProjectStore.getState().project.opts.autoColorTags, true)
+})
+
+test('dividir una línea conserva el modo de color', () => {
+  seed([makeLine({ id: 'l1', text: 'Uno dos', colorMode: 'off' })])
+  const rightId = useProjectStore.getState().splitAt(2000)
+
+  assert.ok(rightId)
+  const lines = useProjectStore.getState().project.lines
+  assert.deepEqual(
+    lines.map(l => l.colorMode),
+    ['off', 'off']
+  )
+})
+
+test('dividir una línea hereda el color en ambas mitades', () => {
+  seed([makeLine({ id: 'l1', text: 'Uno dos', color: '#8e4ec6' })])
+  const rightId = useProjectStore.getState().splitAt(2000)
+
+  assert.ok(rightId)
+  const lines = useProjectStore.getState().project.lines
+  assert.equal(lines.length, 2)
+  assert.deepEqual(
+    lines.map(l => l.color),
+    ['#8e4ec6', '#8e4ec6']
+  )
+})
+
+test('clearWordSync borra la palabra y sus letras sin tocar la línea', () => {
+  useProjectStore.getState().clearWordSync('l1', 'w1')
+
+  const line = useProjectStore.getState().project.lines[0]
+  assert.equal(line.startMs, 1000)
+  assert.equal(line.endMs, 3000)
+  assert.equal(line.words[0].startMs, null)
+  assert.equal(line.words[0].endMs, null)
+  assert.equal(line.words[0].letters?.[0].ms, null)
+  assert.equal(line.words[0].letters?.[0].endMs, null)
+  assert.equal(line.words[0].letters?.[1].ms, null)
+  assert.equal(line.words[1].startMs, 2000)
+})
+
+test('clearLetterSync borra solo la letra indicada', () => {
+  useProjectStore.getState().clearLetterSync('l1', 'w1', 0)
+
+  const word = useProjectStore.getState().project.lines[0].words[0]
+  assert.equal(word.startMs, 1000)
+  assert.equal(word.letters?.[0].ms, null)
+  assert.equal(word.letters?.[0].endMs, null)
+  assert.equal(word.letters?.[1].ms, 1100)
+  assert.equal(word.letters?.[1].endMs, 1200)
+})
+
+test('undo revierte el cambio de color', () => {
+  useProjectStore.getState().setLineColor(['l1'], '#e5484d')
+  assert.equal(useProjectStore.getState().project.lines[0].color, '#e5484d')
+
+  useProjectStore.getState().undo()
+  assert.equal(useProjectStore.getState().project.lines[0].color, null)
 })

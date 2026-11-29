@@ -68,6 +68,7 @@ export interface UiStore {
   toggleLine: (id: string) => void
   selectAll: (ids: string[]) => void
   clearSelection: () => void
+  clearWordSelection: () => void
   selectWord: (lineId: string, wordId: string, letterIndex?: number) => void
   setActiveLine: (id: string | null) => void
   openSettings: (section?: SettingsSection) => void
@@ -153,6 +154,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
 
   selectAll: ids => set({ selection: ids, selectedWord: null }),
   clearSelection: () => set({ selection: [], selectedWord: null }),
+  clearWordSelection: () => set({ selectedWord: null }),
   selectWord: (lineId, wordId, letterIndex) =>
     set({ selection: [lineId], selectedWord: { lineId, wordId, letterIndex } }),
   setActiveLine: id => set({ activeLineId: id }),

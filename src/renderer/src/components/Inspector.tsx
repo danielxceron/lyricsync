@@ -1,4 +1,5 @@
 import {
+  Ban,
   FileText,
   FolderOpen,
   Layers,
@@ -6,21 +7,25 @@ import {
   Scissors,
   Settings,
   SlidersHorizontal,
+  Tag,
   Trash2,
   Upload
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Line } from '../../../shared/types'
 import { countIssues, syncedCount } from '../../../core/karaoke'
+import { TAG_COLORS, collectRepeatedTexts, normalizeTagColor, resolveLineTag } from '../../../core/colors'
 import { msToDisplay } from '../../../core/timestamps'
 import { audioEngine } from '../../../core/audio-engine'
 import { useProjectStore } from '../store/project'
 import { useUiStore } from '../store/ui'
 import {
+  clearLineSyncAt,
   deleteSelected,
   duplicateSelected,
   setEndAtPlayhead,
+  setLineColorAt,
   setStartAtPlayhead,
   splitAtPlayhead
 } from '../lib/commands'
@@ -170,7 +175,23 @@ function ProjectSummary(): ReactElement {
 
 function LineInspector({ line }: { line: Line }): ReactElement {
   const selection = useUiStore(s => s.selection)
+  const lines = useProjectStore(s => s.project.lines)
+  const autoColorTags = useProjectStore(s => s.project.opts.autoColorTags)
   const store = useProjectStore.getState()
+  const colorTargets = selection.length ? selection : [line.id]
+  const manual = normalizeTagColor(line.color)
+  const isOff = !manual && line.colorMode === 'off'
+  const repeated = useMemo(() => collectRepeatedTexts(lines), [lines])
+  const effective = resolveLineTag(line, repeated, autoColorTags)
+  const stateLabel = manual
+    ? 'Color manual'
+    : isOff
+      ? 'Sin color'
+      : !autoColorTags
+        ? 'Automático desactivado'
+        : effective
+          ? 'Color automático'
+          : 'Sin etiqueta (texto único)'
 
   return (
     <>
@@ -184,6 +205,53 @@ function LineInspector({ line }: { line: Line }): ReactElement {
         }
       >
         <LineTextEditor line={line} />
+      </Section>
+
+      <Section title="Etiqueta" icon={<Tag size={11} />}>
+        <div className="tag-picker">
+          {TAG_COLORS.map(c => (
+            <button
+              key={c.id}
+              className={`tag-swatch-btn ${
+                manual === c.value.toLowerCase() ? 'active' : ''
+              }`}
+              style={{ background: c.value }}
+              title={c.name}
+              disabled={!line.text.trim()}
+              onClick={() => setLineColorAt(colorTargets, c.value)}
+            />
+          ))}
+        </div>
+        <div className="tag-mode-row">
+          <button
+            className={`tag-mode-btn ${!manual && !isOff ? 'active' : ''}`}
+            title="Color automático según el texto"
+            disabled={!line.text.trim()}
+            onClick={() => setLineColorAt(colorTargets, null, 'auto')}
+          >
+            <RotateCcw size={11} />
+            Automático
+          </button>
+          <button
+            className={`tag-mode-btn ${isOff ? 'active' : ''}`}
+            title="No colorear este texto"
+            disabled={!line.text.trim()}
+            onClick={() => setLineColorAt(colorTargets, null, 'off')}
+          >
+            <Ban size={11} />
+            Sin color
+          </button>
+        </div>
+        <div className="tag-state">
+          <span
+            className="tag-state-dot"
+            style={effective ? { background: effective } : undefined}
+          />
+          {stateLabel}
+        </div>
+        <div className="hint" style={{ marginTop: 6 }}>
+          Se aplica a todas las líneas con el mismo texto.
+        </div>
       </Section>
 
       <Section title="Tiempos" icon={<SlidersHorizontal size={11} />}>
@@ -234,7 +302,7 @@ function LineInspector({ line }: { line: Line }): ReactElement {
           </button>
           <button
             className="btn small"
-            onClick={() => store.clearSync([line.id])}
+            onClick={() => clearLineSyncAt(line.id)}
           >
             <RotateCcw size={11} />
             Limpiar sync
